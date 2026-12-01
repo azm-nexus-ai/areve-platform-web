@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const productCategory = await getCategoryByHandle(category)
   if (!productCategory) notFound()
   return {
-    title: `${productCategory.name} | AREVÉ`,
+    title: productCategory.name,
     description: productCategory.description ?? `Explore ${productCategory.name} at AREVÉ.`,
   }
 }

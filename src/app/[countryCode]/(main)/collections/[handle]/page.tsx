@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params
   const collection = await getCollectionByHandle(handle)
   if (!collection) notFound()
-  return { title: `${collection.title} | AREVÉ`, description: `Explore the ${collection.title} collection at AREVÉ.` }
+  return { title: collection.title, description: `Explore the ${collection.title} collection at AREVÉ.` }
 }
 
 export default async function CollectionPage({ params, searchParams }: Props) {
