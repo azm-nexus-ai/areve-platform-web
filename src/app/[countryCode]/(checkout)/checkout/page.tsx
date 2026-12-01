@@ -10,7 +10,7 @@ import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { getAreveConfig } from "@lib/data/areve"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
-export const metadata: Metadata = { title: "Checkout | AREVÉ" }
+export const metadata: Metadata = { title: "Checkout" }
 
 export default async function Checkout({
   params, searchParams,
