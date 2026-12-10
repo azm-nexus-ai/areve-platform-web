@@ -104,7 +104,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
               {address.address_2 && <span>, {address.address_2}</span>}
             </span>
             <span data-testid="address-postal-city">
-              {address.postal_code}, {address.city}
+              {[address.postal_code, address.city].filter(Boolean).join(", ")}
             </span>
             <span data-testid="address-province-country">
               {address.province && `${address.province}, `}
@@ -183,11 +183,10 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 defaultValue={address.address_2 || undefined}
                 data-testid="address-2-input"
               />
-              <div className="grid grid-cols-2 gap-x-2">
+              <div className="grid grid-cols-1 small:grid-cols-2 gap-2">
                 <Input
-                  label="Postal code"
+                  label="Postal code (where applicable)"
                   name="postal_code"
-                  required
                   autoComplete="postal-code"
                   defaultValue={address.postal_code || undefined}
                   data-testid="postal-code-input"
@@ -211,6 +210,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
               <CountrySelect
                 name="country_code"
                 region={region}
+                allCountries
                 required
                 autoComplete="country"
                 defaultValue={address.country_code || undefined}

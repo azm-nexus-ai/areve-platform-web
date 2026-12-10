@@ -1,3 +1,4 @@
+import { secureCookies } from "../local-review"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -6,14 +7,21 @@ const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "ng"
 let cachedCountries: Set<string> = new Set()
 let updatedAt = 0
+let lastMissingCountryCheck = 0
+let pendingCountries: Promise<Set<string>> | null = null
 
-async function getCountries() {
-  if (cachedCountries.size && updatedAt > Date.now() - 3600_000) return cachedCountries
+async function getCountries(refresh = false) {
+  if (!refresh && cachedCountries.size && updatedAt > Date.now() - 60_000) return cachedCountries
+  if (pendingCountries) return pendingCountries
+  pendingCountries = fetchCountries()
+  try { return await pendingCountries } finally { pendingCountries = null }
+}
+
+async function fetchCountries() {
   if (!BACKEND_URL || !PUBLISHABLE_API_KEY) throw new Error("Shop configuration unavailable")
   const response = await fetch(`${BACKEND_URL}/store/regions`, {
     headers: { "x-publishable-api-key": PUBLISHABLE_API_KEY },
-    next: { revalidate: 3600, tags: ["regions"] },
-    cache: "force-cache",
+    cache: "no-store",
     signal: AbortSignal.timeout(5000),
   })
   if (!response.ok) throw new Error("Regions unavailable")
@@ -34,15 +42,21 @@ export async function middleware(request: NextRequest) {
   if (pathname === "/areve-logo.png" || pathname === "/favicon.ico") return NextResponse.next()
 
   let countries: Set<string>
+  const segment = pathname.split("/")[1]
   try {
     countries = await getCountries()
+    const code = segment.toLowerCase()
+    // Discover newly activated markets without amplifying requests for unknown codes.
+    if (/^[a-z]{2}$/.test(code) && !countries.has(code) && lastMissingCountryCheck < Date.now() - 5000) {
+      lastMissingCountryCheck = Date.now()
+      countries = await getCountries(true)
+    }
   } catch {
     return new NextResponse("The shop is temporarily unavailable. Please try again shortly.", {
       status: 503,
       headers: { "Retry-After": "30", "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
     })
   }
-  const segment = pathname.split("/")[1]
   const geoCountry = request.headers.get("x-vercel-ip-country")?.toLowerCase()
   const country = countries.has(segment.toLowerCase()) ? segment.toLowerCase()
     : geoCountry && countries.has(geoCountry) ? geoCountry
@@ -57,7 +71,7 @@ export async function middleware(request: NextRequest) {
   const response = hasCountry ? NextResponse.next() : NextResponse.redirect(url, 307)
   if (!request.cookies.has("_medusa_cache_id")) {
     response.cookies.set("_medusa_cache_id", crypto.randomUUID(), {
-      maxAge: 86400, path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
+      maxAge: 86400, path: "/", httpOnly: true, sameSite: "lax", secure: secureCookies(),
     })
   }
   return response

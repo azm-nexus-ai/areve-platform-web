@@ -4,13 +4,15 @@ import NativeSelect, {
   NativeSelectProps,
 } from "@modules/common/components/native-select"
 import { HttpTypes } from "@medusajs/types"
+import { WORLD_COUNTRIES } from "@lib/util/world-countries"
 
 const CountrySelect = forwardRef<
   HTMLSelectElement,
   NativeSelectProps & {
     region?: HttpTypes.StoreRegion
+    allCountries?: boolean
   }
->(({ placeholder = "Country", region, defaultValue, ...props }, ref) => {
+>(({ placeholder = "Country", region, allCountries = false, defaultValue, ...props }, ref) => {
   const innerRef = useRef<HTMLSelectElement>(null)
 
   useImperativeHandle<HTMLSelectElement | null, HTMLSelectElement | null>(
@@ -19,6 +21,7 @@ const CountrySelect = forwardRef<
   )
 
   const countryOptions = useMemo(() => {
+    if (allCountries) return WORLD_COUNTRIES.map(country => ({ value: country.code, label: country.name }))
     if (!region) {
       return []
     }
@@ -27,7 +30,7 @@ const CountrySelect = forwardRef<
       value: country.iso_2,
       label: country.display_name,
     }))
-  }, [region])
+  }, [region, allCountries])
 
   return (
     <NativeSelect
@@ -37,8 +40,8 @@ const CountrySelect = forwardRef<
       defaultValue={defaultValue}
       {...props}
     >
-      {countryOptions?.map(({ value, label }, index) => (
-        <option key={index} value={value}>
+      {countryOptions?.map(({ value, label }) => (
+        <option key={value} value={value}>
           {label}
         </option>
       ))}

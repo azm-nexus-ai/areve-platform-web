@@ -5,24 +5,24 @@ import Addresses from "@modules/checkout/components/addresses"
 import Payment from "@modules/checkout/components/payment"
 import Review from "@modules/checkout/components/review"
 import Shipping from "@modules/checkout/components/shipping"
-import { getDeliveryCoverage } from "@lib/data/delivery"
+import type { DeliveryCoverage } from "@lib/util/delivery-coverage"
 
 export default async function CheckoutForm({
   cart,
   customer,
   shippingMethods,
+  coverage,
 }: {
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
   shippingMethods: Awaited<ReturnType<typeof listCartShippingMethods>>
+  coverage: DeliveryCoverage | null
 }) {
   if (!cart) {
     return null
   }
 
-  const [paymentMethods, coverage] = await Promise.all([
-    listCartPaymentMethods(cart.region?.id ?? ""), getDeliveryCoverage(),
-  ])
+  const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? "")
 
   if (!paymentMethods) {
     return <p role="alert" className="text-sm text-semantic-text-error">Checkout options are temporarily unavailable. Please try again later.</p>

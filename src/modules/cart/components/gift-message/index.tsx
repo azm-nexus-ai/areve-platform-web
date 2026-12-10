@@ -2,11 +2,13 @@
 
 import { saveGiftMessage } from "@lib/data/gift-message"
 import { useState, useTransition } from "react"
+import GiftNotePreview from "../gift-note-preview"
 
 type Props = { initialValue?: string }
 
 export default function GiftMessage({ initialValue = "" }: Props) {
   const [message, setMessage] = useState(initialValue)
+  const [savedMessage, setSavedMessage] = useState(initialValue.trim())
   const [isPending, startTransition] = useTransition()
   const [feedback, setFeedback] = useState("")
   const [error, setError] = useState("")
@@ -17,6 +19,7 @@ export default function GiftMessage({ initialValue = "" }: Props) {
     startTransition(async () => {
       try {
         await saveGiftMessage(message)
+        setSavedMessage(message.trim())
         setFeedback("Gift message saved.")
       } catch {
         setError("Could not save your gift message. Please try again.")
@@ -32,7 +35,8 @@ export default function GiftMessage({ initialValue = "" }: Props) {
       <textarea
         id="gift-message"
         value={message}
-        onChange={(event) => { setMessage(event.target.value); setFeedback("") }}
+        onChange={(event) => { setMessage(event.target.value); setFeedback(""); setError("") }}
+        disabled={isPending}
         maxLength={250}
         rows={4}
         placeholder="Write a note for the recipient"
@@ -51,6 +55,7 @@ export default function GiftMessage({ initialValue = "" }: Props) {
       </div>
       {feedback && <p role="status" className="mt-2 text-sm text-semantic-text-accent">{feedback}</p>}
       {error && <p role="alert" className="mt-2 text-sm text-semantic-text-error">{error}</p>}
+      <GiftNotePreview message={message} saved={message.trim() === savedMessage} />
     </section>
   )
 }
