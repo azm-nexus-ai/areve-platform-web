@@ -18,6 +18,11 @@ test("newly enabled destination supports international billing and a complete re
   const get = async (path: string) => { const response = await admin.get(path); expect(response.ok(), await response.text()).toBe(true); return response.json() }
   const post = async (path: string, data: unknown) => { const response = await admin.post(path, { data }); expect(response.ok(), await response.text()).toBe(true); return response.json() }
   const store = (await get("/admin/stores?fields=id,metadata")).stores[0]
+  const saveCoverage = async (value: unknown) => {
+    const path = `/admin/areve/stores/${store.id}/settings/delivery-coverage`
+    const current = await get(path)
+    return post(path, { value, expected_revision: current.revision })
+  }
   const region = (await get("/admin/regions?fields=id,*countries")).regions.find((item: any) => item.countries.some((country: any) => country.iso_2 === "ng"))
   const options = (await get("/admin/shipping-options?fields=id,type.code,service_zone.id,service_zone.fulfillment_set_id,service_zone.geo_zones.*")).shipping_options
   const zone = options.find((option: any) => option.type.code === "lagos-mainland").service_zone
@@ -30,7 +35,7 @@ test("newly enabled destination supports international billing and a complete re
   try {
     await post(`/admin/regions/${region.id}`, { countries: Array.from(new Set([...countries, "de"])) })
     await post(zonePath, { geo_zones: [...originalGeo, { type: "country", country_code: "de" }] })
-    await post(`/admin/stores/${store.id}`, { metadata: { ...store.metadata, areve_delivery_coverage: { version: 2, review_only: true, zones: [{ code: "lagos-mainland", name: "Synthetic global standard", countries: ["de"], provinces: [], areas: [], postal_prefixes: [], excluded_postal_prefixes: ["999"], postal_code_required: true, priority: 0 }] } } })
+    await saveCoverage({ version: 2, review_only: true, zones: [{ code: "lagos-mainland", name: "Synthetic global standard", countries: ["de"], provinces: [], areas: [], postal_prefixes: [], excluded_postal_prefixes: ["999"], postal_code_required: true, priority: 0 }] })
     await page.goto("/de/products/review-arc-bowl")
     await expect(page).toHaveURL(/\/de\/products\/review-arc-bowl$/)
     const add = page.getByTestId("add-product-button").first()
@@ -72,7 +77,7 @@ test("newly enabled destination supports international billing and a complete re
     expect(persisted.billing_address).toMatchObject({ country_code: "gb", postal_code: "SW1A 1AA", city: "London" })
     await page.screenshot({ path: `../brand-review/global-checkout-${info.project.name}.png`, fullPage: true })
   } finally {
-    try { await post(`/admin/stores/${store.id}`, { metadata: store.metadata }) }
+    try { await saveCoverage(store.metadata?.areve_delivery_coverage ?? null) }
     finally {
       try { await post(zonePath, { geo_zones: originalGeo }); await post(`/admin/regions/${region.id}`, { countries }) }
       finally { await admin.dispose() }
