@@ -17,6 +17,8 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "@lib/data/locale-actions"
+import { getDeliveryCoverage } from "./delivery"
+import { deliveryZone } from "@lib/util/delivery-coverage"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -347,9 +349,12 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     const email = String(formData.get("email") || "").trim()
     const state = String(formData.get("shipping_address.province") || "").trim()
     const area = String(formData.get("shipping_address.address_2") || "").trim()
-    if (!email || !state || !area) {
-      throw new Error("Email, state and area/district are required.")
-    }
+    const country = String(formData.get("shipping_address.country_code") || "").trim().toLowerCase()
+    const postalCode = String(formData.get("shipping_address.postal_code") || "").trim()
+    if (!email) throw new Error("Enter your email address before continuing.")
+    const coverage = await getDeliveryCoverage()
+    if (!coverage) throw new Error("Delivery quotes are temporarily unavailable. Please try again.")
+    if (!deliveryZone({ country_code: country, province: state, address_2: area, postal_code: postalCode }, coverage)) throw new Error("Delivery is unavailable for these address details. Check your country, region and postal code before continuing.")
 
     const data = {
       shipping_address: {
@@ -358,10 +363,10 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         address_1: formData.get("shipping_address.address_1"),
         address_2: area,
         company: formData.get("shipping_address.company"),
-        postal_code: formData.get("shipping_address.postal_code"),
+        postal_code: postalCode,
         city: formData.get("shipping_address.city"),
-        country_code: formData.get("shipping_address.country_code"),
-        province: formData.get("shipping_address.province"),
+        country_code: country,
+        province: state,
         phone: formData.get("shipping_address.phone"),
       },
       email,
@@ -389,7 +394,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
   }
 
   redirect(
-    `/${formData.get("shipping_address.country_code")}/checkout?step=delivery`
+    `/${String(formData.get("shipping_address.country_code")).trim().toLowerCase()}/checkout?step=delivery`
   )
 }
 

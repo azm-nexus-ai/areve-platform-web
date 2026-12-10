@@ -99,11 +99,10 @@ const AddAddress = ({
                 autoComplete="address-line2"
                 data-testid="address-2-input"
               />
-              <div className="grid grid-cols-2 gap-x-2">
+              <div className="grid grid-cols-1 small:grid-cols-2 gap-2">
                 <Input
-                  label="Postal code"
+                  label="Postal code (where applicable)"
                   name="postal_code"
-                  required
                   autoComplete="postal-code"
                   data-testid="postal-code-input"
                 />
@@ -123,6 +122,7 @@ const AddAddress = ({
               />
               <CountrySelect
                 region={region}
+                allCountries
                 name="country_code"
                 required
                 autoComplete="country"

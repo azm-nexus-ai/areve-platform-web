@@ -8,6 +8,7 @@ import { redirect } from "next/navigation"
 import { checkoutStep } from "@lib/util/checkout-step"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { getAreveConfig } from "@lib/data/areve"
+import { getDeliveryCoverage } from "@lib/data/delivery"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export const metadata: Metadata = { title: "Checkout" }
@@ -23,9 +24,9 @@ export default async function Checkout({
   const config = await getAreveConfig()
   const existingPayment = cart.payment_collection?.payment_sessions?.some(session => session.provider_id === "pp_paystack_paystack" && !!session.data?.paystackTxRef)
   if (!config.checkout_available && !existingPayment) return <main id="main-content" className="content-container py-16 small:py-24"><p className="text-xs uppercase tracking-[0.18em] text-semantic-text-accent">Your AREVÉ basket</p><h1 className="mt-4 font-serif text-4xl">Checkout is temporarily paused</h1><p className="mt-6 max-w-xl text-base leading-7 text-semantic-text-muted">Your selections are saved. Please return later to complete your order.</p><LocalizedClientLink href="/cart" className="mt-8 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Return to your basket</LocalizedClientLink></main>
-  const shippingMethods = await listCartShippingMethods(cart.id)
+  const [shippingMethods, coverage] = await Promise.all([listCartShippingMethods(cart.id), getDeliveryCoverage()])
   const deliveryValid = cart.shipping_methods?.length === 1 && shippingMethods?.some(option => option.id === cart.shipping_methods?.[0].shipping_option_id && (option.price_type !== "flat" || Number(option.amount) === Number(cart.shipping_methods[0].amount)))
-  const step = checkoutStep({ ...cart, shipping_methods: deliveryValid ? cart.shipping_methods : [] }, query.step)
+  const step = checkoutStep({ ...cart, shipping_methods: deliveryValid ? cart.shipping_methods : [] }, query.step, coverage)
   if (query.step !== step) {
     redirect(`/${countryCode}/checkout?step=${step}`)
   }
@@ -37,7 +38,7 @@ export default async function Checkout({
       <CheckoutProgress />
       <div className="grid grid-cols-1 gap-10 small:grid-cols-[minmax(0,1fr)_360px] small:gap-12">
         <div>
-          <CheckoutForm cart={cart} customer={customer} shippingMethods={shippingMethods} />
+          <CheckoutForm cart={cart} customer={customer} shippingMethods={shippingMethods} coverage={coverage} />
         </div>
         <CheckoutSummary cart={cart} />
       </div>
