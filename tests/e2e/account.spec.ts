@@ -5,6 +5,7 @@ test("account registration, profile recovery, logout and sign-in work", async ({
   const email = `account-browser-${Date.now()}-${test.info().project.name}@areve.test`
   const password = "Synthetic-browser-password-123"
   await page.goto("/ng/account")
+  await expect(page).toHaveTitle("Sign in | AREVÉ")
   await page.getByRole("button", { name: "Join us", exact: true }).click()
   const register = page.getByTestId("register-page")
   await register.getByTestId("first-name-input").fill("Ada")
@@ -14,6 +15,7 @@ test("account registration, profile recovery, logout and sign-in work", async ({
   await expect(register.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/ng/privacy")
   await register.getByRole("button", { name: "Join", exact: true }).click()
   await expect(page.getByTestId("account-page")).toContainText("Ada")
+  await expect(page).toHaveTitle("Account | AREVÉ")
   await expect(page.getByTestId("login-page")).not.toBeVisible()
   for (const path of ["/ng/account", "/ng/account/orders", "/ng/account/addresses"]) {
     await page.goto(path)
@@ -24,6 +26,7 @@ test("account registration, profile recovery, logout and sign-in work", async ({
   }
   await page.screenshot({ path: `../brand-review/account-addresses-${test.info().project.name}.png`, fullPage: true })
   await page.goto("/ng/account/profile")
+  await expect(page).toHaveTitle("Profile | AREVÉ")
   await expect(page.getByTestId("account-password-editor")).toBeVisible()
   await expect(page.getByTestId("account-password-editor").getByRole("textbox", { name: "Email", exact: true })).toHaveValue(email)
   await expect(page.locator("main")).toHaveCount(1)
@@ -84,6 +87,7 @@ test("account registration, profile recovery, logout and sign-in work", async ({
   await page.goto("/ng/account")
   await page.getByTestId("logout-button").filter({ visible: true }).click()
   await expect(page.getByTestId("login-page")).toBeVisible()
+  await expect(page).toHaveTitle("Sign in | AREVÉ")
   expect((await context.cookies()).some(cookie => cookie.name === "_medusa_jwt" && cookie.value)).toBe(false)
   await page.getByTestId("email-input").fill(email)
   await page.getByTestId("password-input").fill(password)
