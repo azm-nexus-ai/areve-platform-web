@@ -1,3 +1,4 @@
+import { useText } from "@lib/language"
 import { Button } from "@medusajs/ui"
 import { useEffect, useId } from "react"
 
@@ -21,10 +22,11 @@ const AccountInfo = ({
   isSuccess,
   isError,
   clearState,
-  errorMessage = "An error occurred, please try again",
+  errorMessage,
   children,
   'data-testid': dataTestid
 }: AccountInfoProps) => {
+  const t = useText()
   const { state, close, toggle } = useToggleState()
   const panelId = useId()
 
@@ -64,20 +66,20 @@ const AccountInfo = ({
             data-active={state}
             aria-expanded={state}
             aria-controls={panelId}
-            aria-label={`${state ? "Cancel editing" : "Edit"} ${label.toLowerCase()}`}
+            aria-label={t(`${state ? "Cancel editing" : "Edit"} ${label.toLowerCase()}`, state ? `Bearbeitung abbrechen · ${label}` : `${label} bearbeiten`)}
           >
-            {state ? "Cancel" : "Edit"}
+            {state ? t("Cancel", "Abbrechen") : t("Edit", "Bearbeiten")}
           </Button>
         </div>
       </div>
 
       {isSuccess && <div role="status" data-testid="success-message">
-          <p className="p-2 my-4 text-green-900 bg-green-50 rounded">{label} updated successfully</p>
+          <p className="p-2 my-4 text-green-900 bg-green-50 rounded">{t(`${label} updated successfully`, `${label} wurde aktualisiert.`)}</p>
       </div>}
 
       {/* Error state  */}
       {state && isError && <div role="alert" data-testid="error-message">
-          <p className="p-2 my-4 text-red-900 bg-red-50 rounded">{errorMessage}</p>
+          <p className="p-2 my-4 text-red-900 bg-red-50 rounded">{errorMessage || t("An error occurred, please try again", "Die Änderung ist fehlgeschlagen. Versuche es erneut.")}</p>
       </div>}
 
       <div id={panelId} hidden={!state}>
@@ -91,7 +93,7 @@ const AccountInfo = ({
                 type="submit"
                 data-testid="save-button"
               >
-                Save changes
+                {t("Save changes", "Änderungen speichern")}
               </Button>
             </div>
           </div>

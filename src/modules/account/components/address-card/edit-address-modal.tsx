@@ -1,5 +1,6 @@
 "use client"
 
+import { useText } from "@lib/language"
 import React, { useEffect, useState, useActionState, useTransition } from "react"
 import { PencilSquare as Edit, Trash } from "@medusajs/icons"
 import { Button, Heading, Text, clx } from "@medusajs/ui"
@@ -30,6 +31,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const t = useText()
   const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
 
@@ -65,7 +67,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
       const result = await deleteCustomerAddress(address.id)
       if (!result.success) setRemoveError(result.error)
     } catch {
-      setRemoveError("Unable to remove this address. Please try again.")
+      setRemoveError(t("Unable to remove this address. Please try again.", "Die Adresse konnte nicht entfernt werden. Versuche es erneut."))
     } finally {
       setRemoving(false)
     }
@@ -119,7 +121,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
             data-testid="address-edit-button"
           >
             <Edit />
-            Edit
+            {t("Edit", "Bearbeiten")}
           </button>
           <button
             className="text-small-regular text-ui-fg-base flex min-h-11 items-center gap-x-2"
@@ -129,7 +131,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
             data-testid="address-delete-button"
           >
             {removing ? <Spinner /> : <Trash />}
-            Remove
+            {t("Remove", "Entfernen")}
           </button>
         </div>
         {removeError && <p role="alert" className="mt-3 text-sm text-semantic-text-error">{removeError}</p>}
@@ -137,7 +139,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
 
       <Modal isOpen={state} close={close} data-testid="edit-address-modal">
         <Modal.Title>
-          <Heading level="h2" className="mb-2 font-serif text-2xl">Edit address</Heading>
+          <Heading level="h2" className="mb-2 font-serif text-2xl">{t("Edit address", "Adresse bearbeiten")}</Heading>
         </Modal.Title>
         <form action={formAction}>
           <input type="hidden" name="addressId" value={address.id} />
@@ -145,7 +147,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
             <div className="grid grid-cols-1 gap-y-2">
               <div className="grid grid-cols-2 gap-x-2">
                 <Input
-                  label="First name"
+                  label={t("First name", "Vorname")}
                   name="first_name"
                   required
                   autoComplete="given-name"
@@ -153,7 +155,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
                   data-testid="first-name-input"
                 />
                 <Input
-                  label="Last name"
+                  label={t("Last name", "Nachname")}
                   name="last_name"
                   required
                   autoComplete="family-name"
@@ -162,14 +164,14 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 />
               </div>
               <Input
-                label="Company"
+                label={t("Company", "Firma")}
                 name="company"
                 autoComplete="organization"
                 defaultValue={address.company || undefined}
                 data-testid="company-input"
               />
               <Input
-                label="Address"
+                label={t("Address", "Straße und Hausnummer")}
                 name="address_1"
                 required
                 autoComplete="address-line1"
@@ -177,7 +179,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 data-testid="address-1-input"
               />
               <Input
-                label="Apartment, suite, etc."
+                label={t("Apartment, suite, etc.", "Adresszusatz")}
                 name="address_2"
                 autoComplete="address-line2"
                 defaultValue={address.address_2 || undefined}
@@ -185,14 +187,14 @@ const EditAddress: React.FC<EditAddressProps> = ({
               />
               <div className="grid grid-cols-1 small:grid-cols-2 gap-2">
                 <Input
-                  label="Postal code (where applicable)"
+                  label={t("Postal code (where applicable)", "Postleitzahl (falls vorhanden)")}
                   name="postal_code"
                   autoComplete="postal-code"
                   defaultValue={address.postal_code || undefined}
                   data-testid="postal-code-input"
                 />
                 <Input
-                  label="City"
+                  label={t("City", "Ort")}
                   name="city"
                   required
                   autoComplete="address-level2"
@@ -201,7 +203,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 />
               </div>
               <Input
-                label="Province / State"
+                label={t("Province / State", "Bundesland oder Region")}
                 name="province"
                 autoComplete="address-level1"
                 defaultValue={address.province || undefined}
@@ -217,7 +219,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 data-testid="country-select"
               />
               <Input
-                label="Phone"
+                label={t("Phone", "Telefonnummer")}
                 name="phone"
                 autoComplete="tel"
                 defaultValue={address.phone || undefined}
@@ -239,9 +241,9 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 className="h-10"
                 data-testid="cancel-button"
               >
-                Cancel
+                {t("Cancel", "Abbrechen")}
               </Button>
-              <SubmitButton data-testid="save-button">Save</SubmitButton>
+              <SubmitButton data-testid="save-button">{t("Save", "Speichern")}</SubmitButton>
             </div>
           </Modal.Footer>
         </form>

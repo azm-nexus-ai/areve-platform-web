@@ -1,3 +1,4 @@
+import { market } from "@lib/market"
 import { retrieveCustomer } from "@lib/data/customer"
 import { Toaster } from "@medusajs/ui"
 import AccountLayout from "@modules/account/templates/account-layout"
@@ -6,10 +7,10 @@ import type { Metadata } from "next"
 // Parallel login/dashboard slots render together. Give their shared account
 // entry one metadata owner so an inactive login slot cannot replace its title.
 export async function generateMetadata(): Promise<Metadata> {
-  const customer = await retrieveCustomer().catch(() => null)
+  const [{ t }, customer] = await Promise.all([market(), retrieveCustomer().catch(() => null)])
   return {
-    title: { default: customer ? "Account" : "Sign in", template: "%s | AREVÉ" },
-    description: customer ? "Overview of your AREVÉ account activity." : "Sign in to your AREVÉ account.",
+    title: { default: customer ? t("Account", "Mein Konto") : t("Sign in", "Anmelden"), template: "%s | AREVÉ" },
+    description: customer ? t("Overview of your AREVÉ account activity.", "Dein AREVÉ-Konto im Überblick.") : t("Sign in to your AREVÉ account.", "Melde dich bei AREVÉ an."),
   }
 }
 

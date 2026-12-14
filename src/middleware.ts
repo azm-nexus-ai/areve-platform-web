@@ -63,6 +63,18 @@ export async function middleware(request: NextRequest) {
       headers: { "Retry-After": "30", "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
     })
   }
+  // Keep the provider's recovery fragment in the browser. The redirect
+  // has a fixed same-origin destination and only applies to a configured DE market.
+  if (request.method === "GET" && pathname === "/ng/reset-password" &&
+      countries.has("de") && request.cookies.get("_areve_recovery_market")?.value === "de") {
+    const target = request.nextUrl.clone()
+    target.pathname = "/de/reset-password"
+    target.search = ""
+    const response = NextResponse.redirect(target, 307)
+    response.headers.set("Cache-Control", "private, no-store")
+    response.headers.set("Referrer-Policy", "no-referrer")
+    return response
+  }
   const geoCountry = request.headers.get("x-vercel-ip-country")?.toLowerCase()
   const country = countries.has(segment.toLowerCase()) ? segment.toLowerCase()
     : geoCountry && countries.has(geoCountry) ? geoCountry
