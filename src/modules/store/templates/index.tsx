@@ -39,7 +39,7 @@ const StoreTemplate = async ({
           <p className="mt-3 hidden xsmall:block text-sm font-light leading-7 text-areve-walnut"><Copy en="Objects shaped by material, form and a sense of place." de="Ausgewählte Stücke, geprägt von Material, Form und Herkunft." /></p>
           <form className="mt-5 flex gap-2" action={`/${countryCode}/store`}>
             <label htmlFor="catalogue-search" className="sr-only"><Copy en="Search the catalogue" de="Katalog durchsuchen" /></label>
-            <input id="catalogue-search" name="q" defaultValue={catalogueQuery(query)} maxLength={100} type="search" placeholder={t("Search products", "Produkte suchen")} className="min-h-12 min-w-0 flex-1 border border-areve-sand bg-transparent px-4 text-sm" />
+            <input id="catalogue-search" name="q" defaultValue={catalogueQuery(query)} maxLength={100} type="search" placeholder={t("Search products", "Produkte suchen")} className="min-h-12 min-w-0 flex-1 border border-areve-sand bg-transparent px-4 text-base placeholder:text-areve-walnut" />
             <button className="brand-button" type="submit"><Copy en="Search" de="Suche" /></button>
           </form>
           {region && <GiftFinder key={countryCode} currency={region.currency_code.toUpperCase()} />}

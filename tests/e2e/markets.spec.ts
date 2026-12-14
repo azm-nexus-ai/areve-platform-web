@@ -33,16 +33,25 @@ test("navigation targets do not overlap and content stays aligned from phone to 
 })
 
 test("German language switch preserves the page and isolates the other market", async ({ page }) => {
+  await page.goto("/de/store?q=Geschenkbox")
+  await expect(page.getByTestId("products-list").locator('a[href="/de/products/sample-gift-box"]').first()).toBeVisible()
+  await expect(page.getByTestId("store-page-title")).toContainText("Geschenkbox")
   await page.goto("/de/store?q=Arc")
   await expect(page.locator("html")).toHaveAttribute("lang", "de")
   await expect(page.getByTestId("store-page-title")).toContainText("Suchergebnisse")
+  await expect(page).toHaveTitle(/Alle Produkte/)
+  await expect(page.getByTestId("products-list")).toHaveCount(1)
   await expect(page.getByTestId("products-list")).toContainText("€")
   await expect(page.getByText(/Lagos/)).toHaveCount(0)
   await page.getByTestId("nav-menu-button").click()
   await page.getByLabel("Sprache").selectOption("en")
   await expect(page.locator("html")).toHaveAttribute("lang", "en")
   await expect(page.getByTestId("store-page-title")).toContainText("Search results")
+  await expect(page).toHaveTitle(/Store/)
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible()
   await expect(page).toHaveURL(/\/de\/store\?q=Arc$/)
+  await expect(page.getByTestId("products-list")).toHaveCount(1)
   await expect(page.getByTestId("products-list")).toContainText("€")
   await page.reload()
   await expect(page.locator("html")).toHaveAttribute("lang", "en")
@@ -58,6 +67,8 @@ test("live search, saved gifts and an enlarged product image work without a mous
   await page.goto("/de/store")
   await page.getByRole("button", { name: "Suche", exact: true }).first().click()
   const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Produkte suchen").fill("Servierschale")
+  await expect(dialog.getByText("Arc Serving Bowl")).toBeVisible()
   await dialog.getByLabel("Produkte suchen").fill("Linen")
   await dialog.getByLabel("Produkte suchen").fill("Serving Bowl")
   await expect(dialog.getByText("Arc Serving Bowl")).toBeVisible()
@@ -92,11 +103,33 @@ test("German basket reflows at 320px with accessible cart controls", async ({ pa
   await expect(page.getByText("Hinzugefügt", { exact: true })).toBeVisible()
   await page.goto("/de/cart")
   await expect(page.getByRole("heading", { name: "Dein Warenkorb" })).toBeVisible()
+  const quantity = page.getByRole("combobox", { name: "Menge für Arc Serving Bowl" })
+  const remove = page.getByRole("button", { name: "Arc Serving Bowl aus dem Warenkorb entfernen" })
   for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 820 })
+    for (const control of [quantity, remove]) {
+      const box = (await control.boundingBox())!
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+    }
+    const gap = await quantity.evaluate((el: HTMLSelectElement) => {
+      const styles = getComputedStyle(el)
+      const context = document.createElement("canvas").getContext("2d")!
+      context.font = styles.fontSize + " " + styles.fontFamily
+      const end = el.getBoundingClientRect().left + parseFloat(styles.paddingLeft) + context.measureText("99").width
+      return el.nextElementSibling!.getBoundingClientRect().left - end
+    })
+    expect(gap).toBeGreaterThanOrEqual(6)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     expect(await page.locator(".cart-items").evaluate(item => item.scrollWidth - item.clientWidth)).toBeLessThan(2)
   }
+  await page.getByTestId("product-unit-price").hover()
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()
   expect(audit.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([])
+  await quantity.selectOption("2")
+  await expect(quantity).toBeEnabled()
+  await expect(page.getByTestId("product-price")).toContainText("65,90")
+  await page.reload()
+  await expect(quantity).toHaveValue("2")
+  await remove.click()
+  await expect(page.getByTestId("product-row")).toHaveCount(0)
 })

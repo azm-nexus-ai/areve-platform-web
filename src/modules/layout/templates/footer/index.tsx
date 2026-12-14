@@ -1,3 +1,4 @@
+import { catalogueLabel } from "@lib/util/catalogue-label"
 import { market } from "@lib/market"
 import { Copy } from "@lib/language"
 import BrandMark from "@modules/common/components/brand-mark"
@@ -22,7 +23,7 @@ const socialLinks = [
 ].filter((link): link is { label: string; href: string } => Boolean(link.href))
 
 export default async function Footer() {
-  const { language } = await market()
+  const { language, t } = await market()
   const [{ collections }, productCategories, config] = await Promise.all([
     listCollections({ fields: "id,handle,title" }),
     listCategories(),
@@ -31,7 +32,7 @@ export default async function Footer() {
 
   const whatsappHref = whatsAppLink(
     config.whatsapp_number,
-    "Hello AREVÉ, I have a question."
+    t("Hello AREVÉ, I have a question.", "Hallo AREVÉ, ich habe eine Frage.")
   )
 
   const topLevelCategories = productCategories.filter(
@@ -81,7 +82,7 @@ export default async function Footer() {
                       href={`/categories/${category.handle}`}
                       className="hover:text-areve-sand"
                     >
-                      {category.name}
+                      {catalogueLabel(category.name, t)}
                     </LocalizedClientLink>
                   </li>
                 ))}
@@ -100,7 +101,7 @@ export default async function Footer() {
                       href={`/collections/${collection.handle}`}
                       className="hover:text-areve-sand"
                     >
-                      {collection.title}
+                      {catalogueLabel(collection.title, t)}
                     </LocalizedClientLink>
                   </li>
                 ))}

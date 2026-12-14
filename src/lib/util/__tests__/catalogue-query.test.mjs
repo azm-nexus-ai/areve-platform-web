@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { cataloguePage, catalogueQuery, catalogueSort, visiblePages } from "../catalogue-query.ts"
+import { cataloguePage, catalogueQuery, catalogueSort, fallbackSearchTerm, visiblePages } from "../catalogue-query.ts"
 import medusaError from "../medusa-error.ts"
 import imageHosts from "../../../../image-hosts.js"
 
@@ -16,6 +16,15 @@ test("only supported global sorts and bounded text search reach the API", () => 
   assert.equal(catalogueSort("title"), "title")
   assert.equal(catalogueQuery("  duvet  "), "duvet")
   assert.equal(catalogueQuery("x".repeat(1000)).length, 100)
+})
+
+test("search only retries supported German words when the original has no matches", () => {
+  assert.equal(fallbackSearchTerm("de", "  Geschenkbox  ", 0), "gift box")
+  assert.equal(fallbackSearchTerm("de", "BETTWA\u0308SCHE", 0), "duvet")
+  assert.equal(fallbackSearchTerm("de", "Geschenkbox", 5), undefined)
+  assert.equal(fallbackSearchTerm("ng", "Servierschale", 0), undefined)
+  assert.equal(fallbackSearchTerm("de", "Arewa", 0), undefined)
+  assert.equal(fallbackSearchTerm("de", null, 0), undefined)
 })
 
 test("transport errors never disclose provider data, credentials or request payloads", () => {

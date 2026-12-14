@@ -80,7 +80,7 @@ export default function GiftFinder({ currency }: { currency: string }) {
     <form onSubmit={event => { event.preventDefault(); void load(1) }} className="mb-5 flex flex-wrap items-end gap-3">
       <label className="flex min-w-0 flex-col gap-2">{t("Maximum price", "Höchstpreis")} ({currency})
         <input type="text" inputMode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?" placeholder={t("Any price", "Offen")} value={amount}
-          className="min-h-11 w-full max-w-48 border border-areve-walnut bg-transparent px-3" disabled={pending}
+          className="min-h-11 w-full max-w-48 border border-areve-walnut bg-transparent px-3 text-base placeholder:text-areve-walnut" disabled={pending}
           onChange={event => {setAmount(event.target.value); setIdeas(null); setError(false)}} />
       </label>
       <label className="flex min-h-11 items-center gap-2">

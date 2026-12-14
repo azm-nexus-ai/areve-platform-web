@@ -9,8 +9,8 @@ export default function CheckoutSummary({ cart }: { cart: HttpTypes.StoreCart })
   const giftMessage = typeof cart.metadata?.gift_message === "string" ? cart.metadata.gift_message : null
 
   return (
-    <aside className="min-w-0 border-t border-semantic-border-subtle py-6 small:sticky small:top-32 small:self-start small:border small:p-5" aria-label="Order summary">
-      <Heading level="h2" className="font-serif text-2xl text-semantic-text-primary"><Copy en="Order summary" de="Bestellübersicht" /></Heading>
+    <aside className="min-w-0 border-t border-semantic-border-subtle py-6 small:sticky small:top-32 small:self-start small:border small:p-5" aria-labelledby="checkout-summary-title">
+      <Heading id="checkout-summary-title" level="h2" className="font-serif text-2xl text-semantic-text-primary"><Copy en="Order summary" de="Bestellübersicht" /></Heading>
       <div className="my-5"><CartTotals totals={cart} /></div>
       <ItemsPreviewTemplate cart={cart} />
       {giftMessage && (

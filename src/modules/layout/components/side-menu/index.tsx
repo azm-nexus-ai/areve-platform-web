@@ -1,5 +1,6 @@
 "use client"
 
+import { catalogueLabel } from "@lib/util/catalogue-label"
 import { useText } from "@lib/language"
 import { Copy } from "@lib/language"
 import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react"
@@ -53,16 +54,16 @@ export default function SideMenu({ regions, locales, currentLocale, categories }
           <div className="flex flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-6">
             <div className="mb-5 grid gap-3 border-b border-areve-sand pb-5">
               {regions && <CountrySelect regions={regions} />}
-              {!!locales?.length && <LanguageSelect locales={locales} currentLocale={currentLocale} />}
+              {!!locales?.length && <LanguageSelect locales={locales} currentLocale={currentLocale} onChanged={close} />}
             </div>
             <LocalizedClientLink href="/store" onClick={close} className="mb-4 flex min-h-11 items-center font-serif text-3xl hover:text-areve-walnut"><Copy en="Shop all" de="Alle Produkte" /></LocalizedClientLink>
             <nav aria-label={t("Product categories", "Produktkategorien")}>
               <ul className="divide-y divide-areve-sand">
                 {topLevelCategories.map(category => <li key={category.id} className="py-2">
-                  <LocalizedClientLink href={`/categories/${category.handle}`} onClick={close} className="flex min-h-11 items-center font-serif text-2xl hover:text-areve-walnut">{category.name}</LocalizedClientLink>
+                  <LocalizedClientLink href={`/categories/${category.handle}`} onClick={close} className="flex min-h-11 items-center font-serif text-2xl hover:text-areve-walnut">{catalogueLabel(category.name, t)}</LocalizedClientLink>
                   {!!category.category_children?.length && <ul>
                     {category.category_children.map(child => <li key={child.id}>
-                      <LocalizedClientLink href={`/categories/${child.handle}`} onClick={close} className="flex min-h-11 items-center text-sm text-areve-walnut hover:underline">{child.name}</LocalizedClientLink>
+                      <LocalizedClientLink href={`/categories/${child.handle}`} onClick={close} className="flex min-h-11 items-center text-sm text-areve-walnut hover:underline">{catalogueLabel(child.name, t)}</LocalizedClientLink>
                     </li>)}
                   </ul>}
                 </li>)}

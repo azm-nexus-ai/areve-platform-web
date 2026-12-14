@@ -1,3 +1,4 @@
+import { catalogueLabel } from "@lib/util/catalogue-label"
 import { market } from "@lib/market"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -5,7 +6,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 type Props = { product: HttpTypes.StoreProduct }
 
 export default async function ProductInfo({ product }: Props) {
-  const { language } = await market()
+  const { language, t } = await market()
   const description = language === "de" && typeof product.metadata?.description_de === "string"
     ? product.metadata.description_de : product.description
   return (
@@ -15,7 +16,7 @@ export default async function ProductInfo({ product }: Props) {
           href={`/collections/${product.collection.handle}`}
           className="inline-flex min-h-11 items-center text-sm text-semantic-text-accent underline underline-offset-4"
         >
-          {product.collection.title}
+          {catalogueLabel(product.collection.title, t)}
         </LocalizedClientLink>
       )}
       <h1 className="font-serif text-3xl leading-tight text-semantic-text-primary small:text-4xl" data-testid="product-title">

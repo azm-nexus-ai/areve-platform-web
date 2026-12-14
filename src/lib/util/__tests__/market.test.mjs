@@ -1,7 +1,15 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { germanStorefront, marketLanguage, cartCookieName, marketMatchesCurrency } from "../market.ts"
+import { catalogueLabel } from "../catalogue-label.ts"
+import { translator, germanStorefront, marketLanguage, cartCookieName, marketMatchesCurrency } from "../market.ts"
 import { deliveryZone } from "../delivery-coverage.ts"
+
+test("catalogue labels preserve custom names and the English shop", () => {
+  assert.equal(catalogueLabel("Home Fragrance", translator("de")), "Raumdüfte")
+  assert.equal(catalogueLabel("Décor", translator("de")), "Dekoration")
+  assert.equal(catalogueLabel("Home Fragrance", translator("en")), "Home Fragrance")
+  assert.equal(catalogueLabel("Arewa Designs", translator("de")), "Arewa Designs")
+})
 
 test("German language choice never changes Nigeria or the legacy cart namespace", () => {
   assert.equal(marketLanguage("de"), "de")

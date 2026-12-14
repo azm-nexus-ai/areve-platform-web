@@ -29,7 +29,7 @@ const LineItemPrice = ({
                 <span className="text-ui-fg-subtle"><Copy en="Original:" de="Ursprünglich" /> </span>
               )}
               <span
-                className="line-through text-ui-fg-muted"
+                className="line-through text-areve-walnut"
                 data-testid="product-original-price"
               >
                 {convertToLocale({

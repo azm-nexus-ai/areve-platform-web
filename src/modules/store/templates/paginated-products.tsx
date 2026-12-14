@@ -22,7 +22,7 @@ export default async function PaginatedProducts({
 }) {
   const { t } = await market()
   const region = await getRegion(countryCode)
-  if (!region) return <p className="py-12 text-semantic-text-muted">Products are unavailable for this region.</p>
+  if (!region) return <p className="py-12 text-semantic-text-muted">{t("Products are unavailable for this region.", "Für diese Region sind keine Produkte verfügbar.")}</p>
 
   const requestedPage = cataloguePage(page)
   const queryParams = {

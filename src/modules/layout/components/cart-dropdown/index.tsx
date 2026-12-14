@@ -55,7 +55,7 @@ export default function CartDropdown({ cart }: Props) {
                         <LineItemOptions variant={item.variant} />
                         <p className="mt-2 text-xs text-semantic-text-muted"><Copy en="Quantity:" de="Anzahl" /> {item.quantity}</p>
                         <LineItemPrice item={item} style="tight" currencyCode={cart.currency_code} />
-                        <DeleteButton id={item.id} className="mt-2" data-testid="cart-item-remove-button"><Copy en="Remove" de="Entfernen" /></DeleteButton>
+                        <DeleteButton id={item.id} label={t(`Remove ${item.product_title} from cart`, `${item.product_title} aus dem Warenkorb entfernen`)} className="mt-2" data-testid="cart-item-remove-button"><Copy en="Remove" de="Entfernen" /></DeleteButton>
                       </div>
                     </li>
                   ))}

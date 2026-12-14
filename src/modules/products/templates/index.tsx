@@ -1,3 +1,4 @@
+import { market } from "@lib/market"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
@@ -23,8 +24,9 @@ async function ProductHelp({ title }: { title: string }) {
   return <WhatsAppHelpLink phoneNumber={config.whatsapp_number} message={`Hello AREVÉ, I have a question about ${title}.`} />
 }
 
-export default function ProductTemplate({ product, region, countryCode, images }: Props) {
+export default async function ProductTemplate({ product, region, countryCode, images }: Props) {
   if (!product?.id) notFound()
+  const { t } = await market()
 
   return (
     <main id="main-content" className="pb-28 small:pb-0" data-testid="product-container">
@@ -45,7 +47,7 @@ export default function ProductTemplate({ product, region, countryCode, images }
           <Suspense fallback={null}><ProductHelp title={product.title} /></Suspense>
         </div>
       </div>
-      <section className="content-container my-14 small:my-24" aria-label="Related products" data-testid="related-products-container">
+      <section className="content-container my-14 small:my-24" aria-label={t("Related products", "Passende Produkte")} data-testid="related-products-container">
         <Suspense fallback={<SkeletonRelatedProducts />}>
           <RelatedProducts product={product} countryCode={countryCode} />
         </Suspense>

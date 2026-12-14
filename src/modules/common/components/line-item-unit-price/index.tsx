@@ -23,12 +23,12 @@ const LineItemUnitPrice = ({
     : 0
 
   return (
-    <div className="flex flex-col text-ui-fg-muted justify-center h-full">
+    <div className="flex flex-col text-areve-walnut justify-center h-full">
       {hasReducedPrice && (
         <>
           <p>
             {style === "default" && (
-              <span className="text-ui-fg-muted"><Copy en="Original:" de="Ursprünglich" /> </span>
+              <span className="text-areve-walnut"><Copy en="Original:" de="Ursprünglich" /> </span>
             )}
             <span
               className="line-through"

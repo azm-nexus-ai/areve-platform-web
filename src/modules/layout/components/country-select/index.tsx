@@ -18,7 +18,7 @@ export default function CountrySelect({ regions }: { regions: HttpTypes.StoreReg
   )).sort((a, b) => a.name.localeCompare(b.name))
   const current = options.find(option => option.code === countryCode)
 
-  if (options.length <= 1) return <p className="text-sm">Shipping to: {current?.name ?? options[0]?.name ?? "Nigeria"}</p>
+  if (options.length <= 1) return <p className="text-sm">{t("Shipping to", "Lieferland")} · {current?.name ?? options[0]?.name ?? "Nigeria"}</p>
 
   return <div>
     <label className="flex flex-col gap-2 text-sm">

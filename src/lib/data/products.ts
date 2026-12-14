@@ -2,7 +2,7 @@
 
 import { previewProduct } from "@lib/util/preview-product"
 import { sdk } from "@lib/config"
-import { cataloguePage } from "@lib/util/catalogue-query"
+import { cataloguePage, fallbackSearchTerm } from "@lib/util/catalogue-query"
 import { HttpTypes } from "@medusajs/types"
 import { getRegion, retrieveRegion } from "./regions"
 
@@ -47,7 +47,7 @@ export const listProducts = async ({
   // Catalogue pricing is public for this MVP. A stale account session must not
   // prevent browsing; protected customer and cart requests still authenticate.
 
-  return sdk.client
+  const fetchPage = (q?: string) => sdk.client
     .fetch<{ products: HttpTypes.StoreProduct[]; count: number }>(
       `/store/products`,
       {
@@ -58,6 +58,7 @@ export const listProducts = async ({
           fields:
             "*variants.calculated_price,+variants.inventory_quantity,*variants.images,+metadata,+tags,",
           ...queryParams,
+          ...(q && { q }),
           region_id: region.id,
         },
         // Price and available stock change through checkout and staff writes.
@@ -65,16 +66,13 @@ export const listProducts = async ({
         cache: "no-store",
       }
     )
-    .then(({ products, count }) => {
-      const nextPage = count > offset + limit ? _pageParam + 1 : null
 
-      return {
-        response: {
-          products: products.map(previewProduct),
-          count,
-        },
-        nextPage: nextPage,
-        queryParams,
-      }
-    })
+  const initial = await fetchPage()
+  const alias = fallbackSearchTerm(countryCode, queryParams?.q, initial.count)
+  const { products, count } = alias ? await fetchPage(alias) : initial
+  return {
+    response: { products: products.map(previewProduct), count },
+    nextPage: count > offset + limit ? _pageParam + 1 : null,
+    queryParams,
+  }
 }

@@ -74,7 +74,7 @@ export default function GiftStudy() {
       </div>
       <div className={styles.controls}>
         <fieldset>
-          <legend className="sr-only">Explore the brand palette</legend>
+          <legend className="sr-only">{t("Explore the brand palette", "Verpackungsfarbe auswählen")}</legend>
           <div className="flex gap-1">
             {tones.map((item, index) => <button key={item.name} type="button" aria-label={t(`View ${item.name} packaging study`, `Verpackung in ${toneName(index)} ansehen`)}
               aria-pressed={tone === index} onClick={() => setTone(index)} className={styles.swatch}>

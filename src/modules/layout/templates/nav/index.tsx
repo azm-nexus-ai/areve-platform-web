@@ -1,3 +1,5 @@
+import { market } from "@lib/market"
+import { catalogueLabel } from "@lib/util/catalogue-label"
 import { Copy } from "@lib/language"
 import { listCategories } from "@lib/data/categories"
 import { listRegions } from "@lib/data/regions"
@@ -12,6 +14,7 @@ import SideMenu from "@modules/layout/components/side-menu"
 import StoreHeader from "@modules/layout/components/store-header"
 
 export default async function Nav({ cart }: { cart: HttpTypes.StoreCart | null }) {
+  const { t } = await market()
   const [regions, locales, currentLocale, categories, config] = await Promise.all([
     listRegions().then((regions: StoreRegion[]) => regions),
     listLocales(),
@@ -64,12 +67,12 @@ export default async function Nav({ cart }: { cart: HttpTypes.StoreCart | null }
         />
       </div>
       {topLevelCategories.length > 0 && (
-        <nav aria-label="Desktop product navigation" className="hidden border-b border-semantic-border-subtle bg-semantic-surface-canvas small:block">
+        <nav aria-label={t("Desktop product navigation", "Produktkategorien")} className="hidden border-b border-semantic-border-subtle bg-semantic-surface-canvas small:block">
           <div className="content-container flex min-h-11 items-center flex-wrap justify-center gap-x-5 gap-y-2 py-2 medium:gap-x-8 text-xs font-medium uppercase tracking-[0.08em] text-semantic-text-primary">
             <LocalizedClientLink href="/store" className="max-w-full break-words text-center hover:text-semantic-text-accent"><Copy en="Shop all" de="Alle Produkte" /></LocalizedClientLink>
             {topLevelCategories.slice(0,5).map((category) => (
               <LocalizedClientLink key={category.id} href={`/categories/${category.handle}`} className="max-w-full break-words text-center hover:text-semantic-text-accent">
-                {category.name}
+                {catalogueLabel(category.name, t)}
               </LocalizedClientLink>
             ))}
             <LocalizedClientLink href="/world" className="max-w-full break-words text-center text-areve-walnut hover:underline underline-offset-4"><Copy en="The world of AREVÉ" de="Die Welt von AREVÉ" /></LocalizedClientLink>

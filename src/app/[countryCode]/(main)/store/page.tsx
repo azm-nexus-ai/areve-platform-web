@@ -1,11 +1,15 @@
+import { market } from "@lib/market"
 import { Metadata } from "next"
 
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import StoreTemplate from "@modules/store/templates"
 
-export const metadata: Metadata = {
-  title: "Store",
-  description: "Explore all of our products.",
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await market()
+  return {
+    title: t("Store", "Alle Produkte"),
+    description: t("Explore all of our products.", "Entdecke das gesamte Sortiment von AREVÉ."),
+  }
 }
 
 type Params = {

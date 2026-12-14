@@ -12,7 +12,8 @@ import LineItemUnitPrice from "@modules/common/components/line-item-unit-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Spinner from "@modules/common/icons/spinner"
 import Thumbnail from "@modules/products/components/thumbnail"
-import { useState } from "react"
+import { useState, useTransition } from "react"
+import { useText } from "@lib/language"
 
 type ItemProps = {
   item: HttpTypes.StoreCartLineItem
@@ -21,23 +22,25 @@ type ItemProps = {
 }
 
 const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
-  const [updating, setUpdating] = useState(false)
+  const t = useText()
+  const [updating, startUpdate] = useTransition()
+  const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [requested, setRequested] = useState(item.quantity)
 
-  const changeQuantity = async (quantity: number) => {
+  const changeQuantity = (quantity: number) => {
     setError(null)
-    setUpdating(true)
-
-    await updateLineItem({
-      lineId: item.id,
-      quantity,
+    setRequested(quantity)
+    startUpdate(async () => {
+      try {
+        await updateLineItem({ lineId: item.id, quantity })
+      } catch {
+        setError(t(
+          "Could not update the quantity. Try a smaller quantity or try again.",
+          "Die Menge konnte nicht geändert werden. Wähle eine kleinere Menge oder versuche es erneut."
+        ))
+      }
     })
-      .catch((err) => {
-        setError(err.message)
-      })
-      .finally(() => {
-        setUpdating(false)
-      })
   }
 
   const inventoryLimited = item.variant?.manage_inventory && !item.variant?.allow_backorder
@@ -47,7 +50,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
   const maxQuantity = Math.min(available, 99)
 
   return (
-    <Table.Row className="w-full" data-testid="product-row">
+    <Table.Row className="w-full !bg-transparent !border-areve-sand" data-testid="product-row">
       <Table.Cell className="!pl-0 p-4 w-24">
         <LocalizedClientLink
           href={`/products/${item.product_handle}`}
@@ -76,15 +79,20 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
       </Table.Cell>
 
       {type === "full" && (
-        <Table.Cell>
-          <div className="flex gap-2 items-center w-28">
-            <DeleteButton id={item.id} label={`Remove ${item.product_title} from cart`} data-testid="product-delete-button" />
-            <CartItemSelect
-              aria-label={`Quantity for ${item.product_title}`}
+        <Table.Cell className="min-w-[152px] whitespace-normal">
+          <div className="flex flex-wrap gap-2 items-center" aria-busy={updating || deleting}>
+            <DeleteButton
+              id={item.id}
+              label={t(`Remove ${item.product_title} from cart`, `${item.product_title} aus dem Warenkorb entfernen`)}
               disabled={updating}
-              value={item.quantity}
-              onChange={(value) => changeQuantity(parseInt(value.target.value))}
-              className="w-14 h-10 p-4"
+              onDeletingChange={setDeleting}
+              data-testid="product-delete-button"
+            />
+            <CartItemSelect
+              aria-label={t(`Quantity for ${item.product_title}`, `Menge für ${item.product_title}`)}
+              disabled={updating || deleting}
+              value={updating ? requested : item.quantity}
+              onChange={(event) => changeQuantity(Number(event.target.value))}
               data-testid="product-select-button"
             >
               {Array.from({ length: maxQuantity }, (_, index) => (
@@ -115,7 +123,7 @@ const Item = ({ item, type = "full", currencyCode }: ItemProps) => {
         >
           {type === "preview" && (
             <span className="flex gap-x-1 ">
-              <Text className="text-ui-fg-muted">{item.quantity}x </Text>
+              <Text className="text-areve-walnut">{item.quantity}× </Text>
               <LineItemUnitPrice
                 item={item}
                 style="tight"
