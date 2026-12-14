@@ -1,3 +1,4 @@
+import { Copy } from "@lib/language"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { HttpTypes } from "@medusajs/types"
@@ -25,7 +26,7 @@ export default async function CheckoutForm({
   const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? "")
 
   if (!paymentMethods) {
-    return <p role="alert" className="text-sm text-semantic-text-error">Checkout options are temporarily unavailable. Please try again later.</p>
+    return <p role="alert" className="text-sm text-semantic-text-error"><Copy en="Checkout options are temporarily unavailable. Please try again later." de="Die Kasse ist gerade nicht verfügbar. Bitte versuche es später noch einmal." /></p>
   }
 
   return (

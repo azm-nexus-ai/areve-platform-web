@@ -1,3 +1,5 @@
+import { useText } from "@lib/language"
+import { Copy } from "@lib/language"
 import { HttpTypes } from "@medusajs/types"
 import { Container } from "@medusajs/ui"
 import Checkbox from "@modules/common/components/checkbox"
@@ -22,6 +24,7 @@ const ShippingAddress = ({
   checked: boolean
   onChange: () => void
 }) => {
+  const t = useText()
   const defaultCountry = cart?.region?.countries?.[0]?.iso_2 || ""
   const [formData, setFormData] = useState<Record<string, string>>({
     "shipping_address.first_name": cart?.shipping_address?.first_name || "",
@@ -109,30 +112,30 @@ const ShippingAddress = ({
           />
         </Container>
       )}
-      {!coverage && <p role="alert" className="mb-6 border border-areve-sand p-4 text-sm leading-6">Online delivery quotes are temporarily unavailable. Please contact AREVÉ before placing an order.</p>}
-      {coverage && countryCode && !required.available && <p role="status" className="mb-6 border border-areve-sand p-4 text-sm leading-6">Online delivery is not available for this destination yet. Choose an available destination or contact AREVÉ for assistance.</p>}
+      {!coverage && <p role="alert" className="mb-6 border border-areve-sand p-4 text-sm leading-6"><Copy en="Online delivery quotes are temporarily unavailable. Please contact AREVÉ before placing an order." de="Die Versandkosten können gerade nicht berechnet werden. Bitte kontaktiere AREVÉ." /></p>}
+      {coverage && countryCode && !required.available && <p role="status" className="mb-6 border border-areve-sand p-4 text-sm leading-6"><Copy en="Online delivery is not available for this destination yet. Choose an available destination or contact AREVÉ for assistance." de="Für diese Adresse ist noch kein Versand verfügbar. Bitte wähle ein anderes Lieferziel oder kontaktiere AREVÉ." /></p>}
       <div className="grid grid-cols-1 small:grid-cols-2 gap-4">
-        <Input label="First name" name="shipping_address.first_name" autoComplete="given-name" value={formData["shipping_address.first_name"]} onChange={handleChange} required data-testid="shipping-first-name-input" />
-        <Input label="Last name" name="shipping_address.last_name" autoComplete="family-name" value={formData["shipping_address.last_name"]} onChange={handleChange} required data-testid="shipping-last-name-input" />
+        <Input label={t("First name", "Vorname")} name="shipping_address.first_name" autoComplete="given-name" value={formData["shipping_address.first_name"]} onChange={handleChange} required data-testid="shipping-first-name-input" />
+        <Input label={t("Last name", "Nachname")} name="shipping_address.last_name" autoComplete="family-name" value={formData["shipping_address.last_name"]} onChange={handleChange} required data-testid="shipping-last-name-input" />
         <CountrySelect name="shipping_address.country_code" autoComplete="country" region={cart?.region} value={formData["shipping_address.country_code"]} onChange={handleChange} required data-testid="shipping-country-select" />
         {legacyCoverage ? <div><label htmlFor="shipping-state" className="mb-2 block text-sm text-areve-walnut">State</label><select id="shipping-state" name="shipping_address.province" autoComplete="address-level1" value={formData["shipping_address.province"]} onChange={handleChange} required data-testid="shipping-province-input" className="min-h-12 w-full border border-areve-sand bg-transparent px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-areve-walnut">
           <option value="">Select a covered state</option>
           {!!legacyCoverage.lagos_areas.length && <option value="Lagos">Lagos</option>}
           {legacyCoverage.outside_lagos_states.map(state => <option key={state} value={state}>{state}</option>)}
-        </select></div> : <Input label={required.province ? "State / Province" : "State / Province (optional)"} name="shipping_address.province" autoComplete="address-level1" value={formData["shipping_address.province"]} onChange={handleChange} required={required.province} data-testid="shipping-province-input" />}
+        </select></div> : <Input label={required.province ? "State / Province" : t("State / Province (optional)", "Bundesland (optional)")} name="shipping_address.province" autoComplete="address-level1" value={formData["shipping_address.province"]} onChange={handleChange} required={required.province} data-testid="shipping-province-input" />}
         {legacyCoverage && formData["shipping_address.province"].toLowerCase() === "lagos" ? <div><label htmlFor="shipping-area" className="mb-2 block text-sm text-areve-walnut">Area / District</label><select id="shipping-area" name="shipping_address.address_2" autoComplete="address-level2" value={formData["shipping_address.address_2"]} onChange={handleChange} required data-testid="shipping-area-input" className="min-h-12 w-full border border-areve-sand bg-transparent px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-areve-walnut">
           <option value="">Select a covered area</option>
           {legacyCoverage.lagos_areas.map(area => <option key={area.name} value={area.name}>{area.name}</option>)}
-        </select></div> : <Input label={required.area ? "Area / District" : "Apartment, suite or district (optional)"} name="shipping_address.address_2" autoComplete={required.area ? "address-level2" : "address-line2"} value={formData["shipping_address.address_2"]} onChange={handleChange} required={required.area} data-testid="shipping-area-input" />}
-        <Input label="City" name="shipping_address.city" autoComplete="address-level2" value={formData["shipping_address.city"]} onChange={handleChange} required data-testid="shipping-city-input" />
-        <div className="small:col-span-2"><Input label="Street address" name="shipping_address.address_1" autoComplete="address-line1" value={formData["shipping_address.address_1"]} onChange={handleChange} required data-testid="shipping-address-input" /></div>
-        <Input label={required.postal_code ? "Postal code" : "Postal code (optional)"} name="shipping_address.postal_code" autoComplete="postal-code" value={formData["shipping_address.postal_code"]} onChange={handleChange} required={required.postal_code} data-testid="shipping-postal-code-input" />
-        <Input label="Company (optional)" name="shipping_address.company" autoComplete="organization" value={formData["shipping_address.company"]} onChange={handleChange} data-testid="shipping-company-input" />
+        </select></div> : <Input label={required.area ? t("Area / District", "Bezirk") : t("Apartment, suite or district (optional)", "Adresszusatz (optional)")} name="shipping_address.address_2" autoComplete={required.area ? "address-level2" : "address-line2"} value={formData["shipping_address.address_2"]} onChange={handleChange} required={required.area} data-testid="shipping-area-input" />}
+        <Input label={t("City", "Ort")} name="shipping_address.city" autoComplete="address-level2" value={formData["shipping_address.city"]} onChange={handleChange} required data-testid="shipping-city-input" />
+        <div className="small:col-span-2"><Input label={t("Street address", "Straße und Hausnummer")} name="shipping_address.address_1" autoComplete="address-line1" value={formData["shipping_address.address_1"]} onChange={handleChange} required data-testid="shipping-address-input" /></div>
+        <Input label={required.postal_code ? t("Postal code", "Postleitzahl") : t("Postal code (optional)", "Postleitzahl (optional)")} inputMode={countryCode === "de" ? "numeric" : undefined} pattern={countryCode === "de" ? "[0-9]{5}" : undefined} maxLength={countryCode === "de" ? 5 : undefined} name="shipping_address.postal_code" autoComplete="postal-code" value={formData["shipping_address.postal_code"]} onChange={handleChange} required={required.postal_code} data-testid="shipping-postal-code-input" />
+        <Input label={t("Company (optional)", "Firma (optional)")} name="shipping_address.company" autoComplete="organization" value={formData["shipping_address.company"]} onChange={handleChange} data-testid="shipping-company-input" />
       </div>
-      <p className="mt-4 text-xs leading-6 text-areve-walnut">Delivery options and prices are confirmed for your destination before payment. If your location is not covered, contact AREVÉ to confirm availability.</p>
+      <p className="mt-4 text-xs leading-6 text-areve-walnut"><Copy en="Delivery options and prices are confirmed for your destination before payment. If your location is not covered, contact AREVÉ to confirm availability." de="Versandarten und Preise erscheinen vor der Zahlung. Ist deine Adresse nicht dabei, wende dich bitte an AREVÉ." /></p>
       <div className="my-8">
         <Checkbox
-          label="Billing address same as shipping address"
+          label={t("Billing address same as shipping address", "Rechnungsadresse entspricht der Lieferadresse")}
           name="same_as_billing"
           checked={checked}
           onChange={onChange}
@@ -141,10 +144,10 @@ const ShippingAddress = ({
       </div>
       <div className="grid grid-cols-1 small:grid-cols-2 gap-4 mb-4">
         <Input
-          label="Email"
+          label={t("Email", "E-Mail")}
           name="email"
           type="email"
-          title="Enter a valid email address."
+          title={t("Enter a valid email address.", "Bitte gib eine gültige E-Mail-Adresse ein.")}
           autoComplete="email"
           value={formData.email}
           onChange={handleChange}
@@ -152,7 +155,7 @@ const ShippingAddress = ({
           data-testid="shipping-email-input"
         />
         <Input
-          label="Phone"
+          label={t("Phone", "Telefon")}
           type="tel"
           name="shipping_address.phone"
           autoComplete="tel"

@@ -21,7 +21,7 @@ test("packaging drags within bounds and releases cleanly", async ({ page }) => {
   const after = await angle()
   await page.mouse.move(x - 70, y)
   expect(await angle()).toBe(after)
-  expect(await stage.evaluate(element => getComputedStyle(element).touchAction)).toBe("pan-y")
+  expect(await stage.evaluate(element => getComputedStyle(element).touchAction)).toBe("pan-y pinch-zoom")
   await figure.getByRole("button", { name: "Rotate packaging right" }).click({ clickCount: 6 })
   await expect(figure.getByRole("button", { name: "Rotate packaging right" })).toBeDisabled()
 })

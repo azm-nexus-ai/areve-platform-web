@@ -1,5 +1,6 @@
 "use server"
 
+import { germanStorefront, marketMatchesCurrency } from "@lib/util/market"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
@@ -11,7 +12,12 @@ const regionsForRequest = cache(async () => {
       method: "GET",
       cache: "no-store",
     })
-    .then(({ regions }) => regions)
+    .then(({ regions }) => regions.map(region => ({
+      ...region,
+      countries: region.countries?.filter(({ iso_2 }) => iso_2 &&
+        marketMatchesCurrency(iso_2, region.currency_code) &&
+        (iso_2 !== "de" || !!germanStorefront(region.metadata)))
+    })).filter(region => region.countries?.length))
     .catch(medusaError)
 })
 

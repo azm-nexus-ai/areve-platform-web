@@ -1,3 +1,5 @@
+import { market } from "@lib/market"
+import { cartCookieName } from "@lib/util/market"
 import { secureCookies } from "../../../local-review"
 import "server-only"
 import { cookies as nextCookies } from "next/headers"
@@ -74,12 +76,12 @@ export const removeAuthToken = async () => {
 
 export const getCartId = async () => {
   const cookies = await nextCookies()
-  return cookies.get("_medusa_cart_id")?.value
+  return cookies.get(cartCookieName((await market()).country))?.value
 }
 
 export const setCartId = async (cartId: string) => {
   const cookies = await nextCookies()
-  cookies.set("_medusa_cart_id", cartId, {
+  cookies.set(cartCookieName((await market()).country), cartId, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     // A top-level return from Paystack must include this cookie.
@@ -91,13 +93,20 @@ export const setCartId = async (cartId: string) => {
 
 export const removeCartId = async () => {
   const cookies = await nextCookies()
-  cookies.set("_medusa_cart_id", "", {
+  cookies.set(cartCookieName((await market()).country), "", {
     maxAge: -1,
     path: "/",
     httpOnly: true,
     secure: secureCookies(),
     sameSite: "lax",
   })
+}
+
+export const removeAllCartIds = async () => {
+  const jar = await nextCookies()
+  for (const { name } of jar.getAll()) {
+    if (/^_medusa_cart_id(?:_[a-z]{2})?$/.test(name)) jar.delete(name)
+  }
 }
 
 const receiptCookie = (id: string) => /^order_[a-zA-Z0-9]{1,80}$/.test(id) ? `_areve_receipt_${id}` : null

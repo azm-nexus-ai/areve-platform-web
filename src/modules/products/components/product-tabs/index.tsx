@@ -1,5 +1,6 @@
 "use client"
 
+import { Copy } from "@lib/language"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Accordion from "./accordion"
@@ -28,8 +29,8 @@ export default function ProductTabs({ product }: Props) {
       <Accordion type="multiple">
         {(product.material || fields.length > 0 || metadata.gift_ready === true) && <Accordion.Item title="Details & care" headingSize="medium" value="details">
           <div className="space-y-4 py-5 text-sm leading-6">
-            {product.material && <p><strong>Material:</strong> {product.material}</p>}
-            {metadata.gift_ready === true && <p>Gift-ready</p>}
+            {product.material && <p><strong><Copy en="Material:" de="Material" /></strong> {product.material}</p>}
+            {metadata.gift_ready === true && <p><Copy en="Gift-ready" de="Als Geschenk geeignet" /></p>}
             {fields.map(({ label, value }) => (
               <div key={label}>
                 <strong>{label}</strong>
@@ -40,11 +41,11 @@ export default function ProductTabs({ product }: Props) {
         </Accordion.Item>}
         <Accordion.Item title="Delivery & returns" headingSize="medium" value="delivery">
           <div className="space-y-3 py-5 text-sm leading-6 text-semantic-text-muted">
-            <p>Delivery options and fees are confirmed at checkout. Please check the current information before placing an order.</p>
+            <p><Copy en="Delivery options and fees are confirmed at checkout. Please check the current information before placing an order." de="Versandarten und Kosten werden an der Kasse angezeigt. Prüfe sie bitte vor deiner Bestellung." /></p>
             <p>
-              <LocalizedClientLink href="/delivery" className="underline underline-offset-4">Delivery information</LocalizedClientLink>
+              <LocalizedClientLink href="/delivery" className="underline underline-offset-4"><Copy en="Delivery information" de="Versandinformationen" /></LocalizedClientLink>
               {" · "}
-              <LocalizedClientLink href="/returns" className="underline underline-offset-4">Returns information</LocalizedClientLink>
+              <LocalizedClientLink href="/returns" className="underline underline-offset-4"><Copy en="Returns information" de="Rückgabeinformationen" /></LocalizedClientLink>
             </p>
           </div>
         </Accordion.Item>

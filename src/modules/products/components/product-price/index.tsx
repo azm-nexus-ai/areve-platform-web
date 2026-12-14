@@ -1,3 +1,4 @@
+import { Copy } from "@lib/language"
 import { clx } from "@medusajs/ui"
 
 import { getProductPrice } from "@lib/util/get-product-price"
@@ -39,7 +40,7 @@ export default function ProductPrice({
       {selectedPrice.price_type === "sale" && (
         <>
           <p>
-            <span className="text-ui-fg-subtle">Original: </span>
+            <span className="text-ui-fg-subtle"><Copy en="Original:" de="Ursprünglich" /> </span>
             <span
               className="line-through"
               data-testid="original-product-price"

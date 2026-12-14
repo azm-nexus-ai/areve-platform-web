@@ -1,0 +1,102 @@
+import { expect, test } from "@playwright/test"
+import AxeBuilder from "@axe-core/playwright"
+
+test.skip(process.env.AREVE_E2E_REVIEW !== "local", "Isolated two-market fixtures only")
+
+test("navigation targets do not overlap and content stays aligned from phone to wide screen", async ({ page }) => {
+  test.setTimeout(90000)
+  for (const country of ["ng", "de"]) {
+    await page.goto("/" + country)
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [320, 359, 360, 375, 390, 511, 512, 768, 820, 1024, 1180, 1440, 1708, 1920]) {
+      await page.setViewportSize({ width, height: width === 768 ? 1024 : 820 })
+      const geometry = await page.evaluate(() => {
+        const logo = document.querySelector<HTMLElement>('[data-testid="nav-store-link"]')!
+        const left = logo.previousElementSibling!
+        const menu = left.querySelector("button")!.getBoundingClientRect()
+        const search = left.lastElementChild!.getBoundingClientRect()
+        const cart = document.querySelector('[data-testid="nav-cart-link"]')!.getBoundingClientRect()
+        const mark = logo.getBoundingClientRect()
+        const title = document.querySelector("main h1")!.getBoundingClientRect()
+        return {
+          overlap: menu.right > search.left || search.right > mark.left || mark.right > cart.left,
+          center: Math.abs((mark.left + mark.right) / 2 - document.documentElement.clientWidth / 2),
+          gutter: Math.abs(title.left - menu.left),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }
+      })
+      expect(geometry, country + " at " + width).toMatchObject({ overlap: false, overflow: 0 })
+      expect(geometry.gutter, "matching edges at " + width).toBeLessThan(1)
+      expect(geometry.center, "centred logo at " + width).toBeLessThan(1)
+    }
+  }
+})
+
+test("German language switch preserves the page and isolates the other market", async ({ page }) => {
+  await page.goto("/de/store?q=Arc")
+  await expect(page.locator("html")).toHaveAttribute("lang", "de")
+  await expect(page.getByTestId("store-page-title")).toContainText("Suchergebnisse")
+  await expect(page.getByTestId("products-list")).toContainText("€")
+  await expect(page.getByText(/Lagos/)).toHaveCount(0)
+  await page.getByTestId("nav-menu-button").click()
+  await page.getByLabel("Sprache").selectOption("en")
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await expect(page.getByTestId("store-page-title")).toContainText("Search results")
+  await expect(page).toHaveURL(/\/de\/store\?q=Arc$/)
+  await expect(page.getByTestId("products-list")).toContainText("€")
+  await page.reload()
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  await page.goto("/ng/store")
+  await page.getByTestId("nav-menu-button").click()
+  await expect(page.getByRole("dialog").locator("select")).toHaveCount(1)
+  await page.getByLabel("Shipping to").selectOption("de")
+  await expect(page).toHaveURL(/\/de\/store$/)
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+})
+
+test("live search, saved gifts and an enlarged product image work without a mouse", async ({ page }) => {
+  await page.goto("/de/store")
+  await page.getByRole("button", { name: "Suche", exact: true }).first().click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Produkte suchen").fill("Linen")
+  await dialog.getByLabel("Produkte suchen").fill("Serving Bowl")
+  await expect(dialog.getByText("Arc Serving Bowl")).toBeVisible()
+  await expect(dialog.getByText(/Linen/)).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  const save = page.getByRole("button", { name: /Merken · Arc Serving Bowl/ })
+  await save.press("Enter")
+  await expect(save).toHaveAttribute("aria-pressed", "true")
+  await page.reload()
+  const panel = page.locator("details").filter({ hasText: "Geschenkfinder" })
+  await panel.locator("summary").click()
+  await panel.getByLabel("Nur gemerkte Artikel").check()
+  await panel.getByLabel(/Höchstpreis/).fill("32,94")
+  await panel.getByRole("button", { name: "Geschenke finden" }).click()
+  await expect(panel).toContainText("Keine verfügbaren Artikel")
+  await panel.getByLabel(/Höchstpreis/).fill("32,95")
+  await panel.getByRole("button", { name: "Geschenke finden" }).click()
+  await panel.getByRole("link", { name: /Arc Serving Bowl/ }).click()
+  const enlarge = page.getByRole("button", { name: "Bild vergrößern" })
+  await enlarge.press("Enter")
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(enlarge).toBeFocused()
+  await page.goto("/ng/store")
+  await expect(page.locator("summary").filter({ hasText: "Gift finder" })).toContainText("Saved (0)")
+})
+
+test("German basket reflows at 320px with accessible cart controls", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto("/de/store")
+  await page.getByTestId("quick-add").filter({ hasText: "Arc Serving Bowl" }).click()
+  await expect(page.getByText("Hinzugefügt", { exact: true })).toBeVisible()
+  await page.goto("/de/cart")
+  await expect(page.getByRole("heading", { name: "Dein Warenkorb" })).toBeVisible()
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    expect(await page.locator(".cart-items").evaluate(item => item.scrollWidth - item.clientWidth)).toBeLessThan(2)
+  }
+  const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()
+  expect(audit.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([])
+})

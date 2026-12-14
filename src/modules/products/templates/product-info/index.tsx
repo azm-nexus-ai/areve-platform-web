@@ -1,9 +1,13 @@
+import { market } from "@lib/market"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 type Props = { product: HttpTypes.StoreProduct }
 
-export default function ProductInfo({ product }: Props) {
+export default async function ProductInfo({ product }: Props) {
+  const { language } = await market()
+  const description = language === "de" && typeof product.metadata?.description_de === "string"
+    ? product.metadata.description_de : product.description
   return (
     <div id="product-info">
       {product.collection && (
@@ -17,9 +21,9 @@ export default function ProductInfo({ product }: Props) {
       <h1 className="font-serif text-3xl leading-tight text-semantic-text-primary small:text-4xl" data-testid="product-title">
         {product.title}
       </h1>
-      {product.description && (
+      {description && (
         <p className="mt-5 whitespace-pre-line text-base leading-7 text-semantic-text-muted" data-testid="product-description">
-          {product.description}
+          {description}
         </p>
       )}
     </div>

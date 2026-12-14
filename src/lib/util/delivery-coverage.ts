@@ -108,13 +108,14 @@ export function deliveryAddressRequirements(countryCode: string, coverage: Deliv
   if (!coverage) return { available: false, province: false, area: false, postal_code: false }
   if (coverage.version === 1) return { available: countryCode === "ng", province: countryCode === "ng", area: countryCode === "ng", postal_code: false }
   const zones = coverage.zones.filter(zone => zone.countries.includes(countryCode))
-  return { available: !!zones.length, province: zones.some(zone => zone.provinces.length > 0), area: zones.some(zone => zone.areas.length > 0 && (!zone.provinces.length || zone.provinces.some(value => normalise(value) === normalise(province)))), postal_code: zones.some(zone => zone.postal_code_required || zone.postal_prefixes.length || zone.excluded_postal_prefixes.length) }
+  return { available: !!zones.length, province: zones.some(zone => zone.provinces.length > 0), area: zones.some(zone => zone.areas.length > 0 && (!zone.provinces.length || zone.provinces.some(value => normalise(value) === normalise(province)))), postal_code: countryCode === "de" || zones.some(zone => zone.postal_code_required || zone.postal_prefixes.length || zone.excluded_postal_prefixes.length) }
 }
 
 export function deliveryZone(address: Address | null | undefined, coverage: DeliveryCoverage | null): DeliveryZone | null {
   if (coverage?.version === 2) {
     if (!address?.country_code || !WORLD_COUNTRY_CODES.has(address.country_code.toLowerCase())) return null
     const country = address.country_code.toLowerCase()
+    if (country === "de" && !/^\d{5}$/.test(address.postal_code?.trim() ?? "")) return null
     const required = deliveryAddressRequirements(country, coverage, address.province ?? "")
     // Missing regional details must not fall through to a cheaper general rule.
     if (!required.available || (required.province && !name(address.province)) || (required.area && !name(address.address_2)) || (required.postal_code && (!name(address.postal_code) || !/^[A-Z0-9]{1,12}$/.test(postal(address.postal_code))))) return null

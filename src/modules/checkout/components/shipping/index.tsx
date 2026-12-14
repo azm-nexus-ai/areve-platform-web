@@ -1,5 +1,6 @@
 "use client"
 
+import { Copy } from "@lib/language"
 import { Radio, RadioGroup } from "@headlessui/react"
 import { setShippingMethod } from "@lib/data/cart"
 import { calculatePriceForShippingOption } from "@lib/data/fulfillment"
@@ -67,16 +68,16 @@ export default function Shipping({ cart, availableShippingMethods }: ShippingPro
 
   return <section aria-labelledby="delivery-heading" className="bg-white">
     <div className="mb-6 flex items-center justify-between gap-4">
-      <h2 id="delivery-heading" className="flex items-center gap-3 font-serif text-3xl text-areve-ink">Delivery{!open && confirmed && <CheckCircleSolid aria-label="Complete" />}</h2>
-      {!open && cart.shipping_address && <button type="button" onClick={() => router.push(`${pathname}?step=delivery`, { scroll: false })} className="min-h-11 text-sm text-areve-walnut underline underline-offset-4" data-testid="edit-delivery-button">Edit</button>}
+      <h2 id="delivery-heading" className="flex items-center gap-3 font-serif text-3xl text-areve-ink"><Copy en="Delivery" de="Versand" />{!open && confirmed && <CheckCircleSolid aria-label="Complete" />}</h2>
+      {!open && cart.shipping_address && <button type="button" onClick={() => router.push(`${pathname}?step=delivery`, { scroll: false })} className="min-h-11 text-sm text-areve-walnut underline underline-offset-4" data-testid="edit-delivery-button"><Copy en="Edit" de="Ändern" /></button>}
     </div>
     {open ? <>
-      <p className="mb-5 text-sm leading-6 text-areve-walnut">Available delivery for your selected state and area. Your final charge appears below.</p>
+      <p className="mb-5 text-sm leading-6 text-areve-walnut"><Copy en="Available delivery for your selected state and area. Your final charge appears below." de="Hier findest du Versandarten und Kosten für deine Lieferadresse." /></p>
       {!availableShippingMethods?.length ? <div role="status" className="mb-6 border border-areve-sand bg-areve-ivory/50 p-5 text-sm leading-6">
         <p>{availableShippingMethods === null ? "Delivery quotes are temporarily unavailable." : "No delivery option is available for this address and basket."}</p>
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-          <button type="button" onClick={() => router.push(`${pathname}?step=address`, { scroll: false })} className="min-h-11 text-areve-walnut underline underline-offset-4">Review address</button>
-          <button type="button" onClick={() => router.refresh()} className="min-h-11 text-areve-walnut underline underline-offset-4">Refresh delivery</button>
+          <button type="button" onClick={() => router.push(`${pathname}?step=address`, { scroll: false })} className="min-h-11 text-areve-walnut underline underline-offset-4"><Copy en="Review address" de="Adresse prüfen" /></button>
+          <button type="button" onClick={() => router.refresh()} className="min-h-11 text-areve-walnut underline underline-offset-4"><Copy en="Refresh delivery" de="Versand aktualisieren" /></button>
         </div>
       </div> : <RadioGroup aria-label="Delivery method" value={confirmed ? selected?.shipping_option_id ?? undefined : undefined} onChange={select} disabled={busy} data-testid="delivery-options-container" className="mb-6 space-y-3">
         {availableShippingMethods.map(option => {
@@ -88,9 +89,9 @@ export default function Shipping({ cart, availableShippingMethods }: ShippingPro
           </Radio>
         })}
       </RadioGroup>}
-      {selected && !confirmed && <p role="status" className="mb-4 text-sm leading-6 text-areve-walnut">Your previous delivery selection needs confirmation. Choose an available option to continue.</p>}
+      {selected && !confirmed && <p role="status" className="mb-4 text-sm leading-6 text-areve-walnut"><Copy en="Your previous delivery selection needs confirmation. Choose an available option to continue." de="Bitte wähle die Versandart erneut aus." /></p>}
       <ErrorMessage error={error} data-testid="delivery-option-error-message" />
-      <Button size="large" className="w-full small:w-auto" onClick={() => router.push(`${pathname}?step=payment`, { scroll: false })} isLoading={busy} disabled={!confirmed || busy || loadingPrices} data-testid="submit-delivery-option-button">Continue to payment</Button>
+      <Button size="large" className="w-full small:w-auto" onClick={() => router.push(`${pathname}?step=payment`, { scroll: false })} isLoading={busy} disabled={!confirmed || busy || loadingPrices} data-testid="submit-delivery-option-button"><Copy en="Continue to payment" de="Weiter zur Zahlung" /></Button>
     </> : confirmed && <p className="text-sm leading-6 text-areve-walnut">{selected?.name} · {Number(selected?.amount) === 0 ? "Complimentary" : convertToLocale({ amount: selected!.amount!, currency_code: cart.currency_code })}</p>}
     <Divider className="mt-8" />
   </section>

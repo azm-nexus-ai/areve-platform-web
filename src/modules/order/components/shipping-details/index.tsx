@@ -1,3 +1,4 @@
+import { Copy } from "@lib/language"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { Heading, Text } from "@medusajs/ui"
@@ -12,7 +13,7 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
   return (
     <div>
       <Heading level="h2" className="font-serif text-3xl my-6">
-        Delivery
+        <Copy en="Delivery" de="Versand" />
       </Heading>
       <div className="grid gap-6 small:grid-cols-3">
         <div
@@ -20,7 +21,7 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           data-testid="shipping-address-summary"
         >
           <Text className="txt-medium-plus text-ui-fg-base mb-1">
-            Delivery address
+            <Copy en="Delivery address" de="Lieferadresse" />
           </Text>
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_address?.first_name}{" "}
@@ -42,7 +43,7 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           className="flex flex-col min-w-0 break-words"
           data-testid="shipping-contact-summary"
         >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">Contact</Text>
+          <Text className="txt-medium-plus text-ui-fg-base mb-1"><Copy en="Contact" de="Kontakt" /></Text>
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_address?.phone}
           </Text>
@@ -53,7 +54,7 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
           className="flex flex-col min-w-0 break-words"
           data-testid="shipping-method-summary"
         >
-          <Text className="txt-medium-plus text-ui-fg-base mb-1">Method</Text>
+          <Text className="txt-medium-plus text-ui-fg-base mb-1"><Copy en="Method" de="Versandart" /></Text>
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_methods?.[0]?.name ?? "Delivery"} (
             {convertToLocale({

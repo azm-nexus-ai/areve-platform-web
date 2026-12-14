@@ -1,5 +1,6 @@
 "use server"
 
+import { previewProduct } from "@lib/util/preview-product"
 import { sdk } from "@lib/config"
 import { cataloguePage } from "@lib/util/catalogue-query"
 import { HttpTypes } from "@medusajs/types"
@@ -54,10 +55,10 @@ export const listProducts = async ({
         query: {
           limit,
           offset,
-          region_id: region?.id,
           fields:
             "*variants.calculated_price,+variants.inventory_quantity,*variants.images,+metadata,+tags,",
           ...queryParams,
+          region_id: region.id,
         },
         // Price and available stock change through checkout and staff writes.
         // A per-browser tag has no invalidation path for those external writes.
@@ -69,7 +70,7 @@ export const listProducts = async ({
 
       return {
         response: {
-          products,
+          products: products.map(previewProduct),
           count,
         },
         nextPage: nextPage,

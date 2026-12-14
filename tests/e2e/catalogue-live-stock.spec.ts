@@ -14,8 +14,13 @@ test("stock changes reach product pages and a last-unit race refreshes availabil
   const id = products[0].variants[0].inventory_items[0].inventory_item_id
   const inventory = (await (await api.get(`/admin/inventory-items/${id}?fields=id,sku,*location_levels`, { headers })).json()).inventory_item
   expect(inventory.sku).toMatch(/^ARV-REV-/)
-  expect(inventory.location_levels).toHaveLength(1)
-  const level = inventory.location_levels[0], original = Number(level.stocked_quantity), reserved = Number(level.reserved_quantity)
+  const locations = (await (await api.get("/admin/stock-locations", { headers })).json()).stock_locations
+  const lagos = locations.find((location: any) => location.name === "Lagos Store")
+  const germany = locations.find((location: any) => location.name === "Germany Warehouse")
+  const level = inventory.location_levels.find((entry: any) => entry.location_id === lagos.id)
+  const other = inventory.location_levels.find((entry: any) => entry.location_id === germany.id)
+  expect(other).toBeDefined()
+  const original = Number(level.stocked_quantity), reserved = Number(level.reserved_quantity)
   const setStock = async (quantity: number) => { expect((await api.post(`/admin/inventory-items/${id}/location-levels/${level.location_id}`, { headers, data: { stocked_quantity: quantity } })).ok()).toBe(true) }
   try {
     await setStock(reserved + 2)
@@ -38,6 +43,9 @@ test("stock changes reach product pages and a last-unit race refreshes availabil
     await page.reload()
     await expect(add).toBeEnabled()
     const current = (await (await api.get(`/admin/inventory-items/${id}?fields=*location_levels`, { headers })).json()).inventory_item
-    expect(Number(current.location_levels[0].reserved_quantity)).toBe(reserved)
+    expect(Number(current.location_levels.find((item: any) => item.location_id === lagos.id).reserved_quantity)).toBe(reserved)
+    const unchanged = current.location_levels.find((item: any) => item.location_id === germany.id)
+    expect(unchanged.stocked_quantity).toEqual(other.stocked_quantity)
+    expect(unchanged.reserved_quantity).toEqual(other.reserved_quantity)
   } finally { await setStock(original); await api.dispose() }
 })

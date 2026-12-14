@@ -1,5 +1,6 @@
 "use client"
 
+import { Copy } from "@lib/language"
 import { Heading, clx } from "@medusajs/ui"
 import PaymentButton from "../payment-button"
 import { useSearchParams } from "next/navigation"
@@ -23,7 +24,7 @@ const Review = ({ cart }: { cart: any }) => {
           "opacity-50": !isOpen,
         })}
       >
-        Review your order
+        <Copy en="Review your order" de="Bestellung prüfen" />
       </Heading>
       {isOpen && (
         <div className="space-y-5">
@@ -34,13 +35,12 @@ const Review = ({ cart }: { cart: any }) => {
             </p>
           )}
           <p className="text-sm leading-6 text-semantic-text-muted">
-            Check your contact, delivery method and order total before proceeding.
-            Read our <LocalizedClientLink href="/delivery" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">delivery</LocalizedClientLink> and <LocalizedClientLink href="/returns" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">returns</LocalizedClientLink> policies before payment. These links open in a new tab.
+            <Copy en="Check your contact, delivery method and order total before proceeding. Read our" de="Überprüfe deine Kontaktdaten, Versandart und Gesamtsumme. Bitte lies vor der Zahlung unsere Hinweise zu" /> <LocalizedClientLink href="/delivery" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4"><Copy en="delivery" de="Versand" /></LocalizedClientLink> <Copy en="and" de="und" /> <LocalizedClientLink href="/returns" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4"><Copy en="returns" de="Rückgabe" /></LocalizedClientLink> <Copy en="policies before payment. These links open in a new tab." de="in einem neuen Tab." />
           </p>
           {previousStepsCompleted ? (
             <PaymentButton cart={cart} data-testid="submit-order-button" />
           ) : (
-            <p role="status" className="text-sm text-semantic-text-muted">Complete the previous checkout steps to continue.</p>
+            <p role="status" className="text-sm text-semantic-text-muted"><Copy en="Complete the previous checkout steps to continue." de="Schließe zunächst die vorherigen Schritte ab." /></p>
           )}
         </div>
       )}

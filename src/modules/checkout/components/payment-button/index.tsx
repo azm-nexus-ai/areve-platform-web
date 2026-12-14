@@ -1,5 +1,6 @@
 "use client"
 
+import { Copy } from "@lib/language"
 import { isManual, isPaystack } from "@lib/constants"
 import { checkPaymentOrder, placeOrder } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
@@ -40,7 +41,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
       )
     default:
-      return <Button disabled>Select a payment method</Button>
+      return <Button disabled><Copy en="Select a payment method" de="Zahlungsart wählen" /></Button>
   }
 }
 
@@ -108,8 +109,8 @@ const PaystackPaymentButton = ({
       >
         {requiresCheck ? "Check order status" : "Pay with Paystack"}
       </Button>
-      {requiresCheck && reference && <p className="mt-3 break-all text-xs leading-5 text-semantic-text-muted">Payment reference: <span className="select-all font-mono">{reference}</span></p>}
-      {!requiresCheck && <button type="button" onClick={checkOrder} disabled={submitting} className="mt-3 block min-h-11 text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">Already paid? Check order status</button>}
+      {requiresCheck && reference && <p className="mt-3 break-all text-xs leading-5 text-semantic-text-muted"><Copy en="Payment reference:" de="Zahlungsreferenz" /> <span className="select-all font-mono">{reference}</span></p>}
+      {!requiresCheck && <button type="button" onClick={checkOrder} disabled={submitting} className="mt-3 block min-h-11 text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><Copy en="Already paid? Check order status" de="Schon bezahlt? Bestellstatus prüfen" /></button>}
       <ErrorMessage
         error={errorMessage}
         data-testid="paystack-payment-error-message"
@@ -147,7 +148,7 @@ const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
         size="large"
         data-testid="submit-order-button"
       >
-        Place review order
+        <Copy en="Place review order" de="Testbestellung aufgeben" />
       </Button>
       <ErrorMessage
         error={errorMessage}

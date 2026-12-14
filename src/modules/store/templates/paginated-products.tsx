@@ -1,3 +1,5 @@
+import { market } from "@lib/market"
+import { Copy } from "@lib/language"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { cataloguePage, catalogueQuery, catalogueSort } from "@lib/util/catalogue-query"
@@ -18,6 +20,7 @@ export default async function PaginatedProducts({
   countryCode: string
   query?: string
 }) {
+  const { t } = await market()
   const region = await getRegion(countryCode)
   if (!region) return <p className="py-12 text-semantic-text-muted">Products are unavailable for this region.</p>
 
@@ -31,12 +34,12 @@ export default async function PaginatedProducts({
     ...(productsIds ? { id: productsIds } : {}),
   }
   let { response: { products: visible, count } } = await listProducts({
-    regionId: region.id, queryParams, pageParam: requestedPage,
+    countryCode, queryParams, pageParam: requestedPage,
   })
   const totalPages = Math.ceil(count / PRODUCT_LIMIT)
   const safePage = Math.min(requestedPage, Math.max(totalPages, 1))
   if (safePage !== requestedPage) {
-    const lastPage = await listProducts({ regionId: region.id, queryParams, pageParam: safePage })
+    const lastPage = await listProducts({ countryCode, queryParams, pageParam: safePage })
     visible = lastPage.response.products
   }
   const firstIndex = (safePage - 1) * PRODUCT_LIMIT
@@ -44,16 +47,16 @@ export default async function PaginatedProducts({
   return (
     <div className="w-full">
       <p className="mb-6 text-sm text-semantic-text-muted" role="status">
-        {count === 0 ? "0 products" : `Showing ${firstIndex + 1}–${firstIndex + visible.length} of ${count} products`}
+        {count === 0 ? t("0 products", "0 Produkte") : t(`Showing ${firstIndex + 1}–${firstIndex + visible.length} of ${count} products`, `${firstIndex + 1}–${firstIndex + visible.length} von ${count} Produkten`)}
       </p>
       {visible.length ? (
         <ul className="grid w-full grid-cols-2 gap-x-4 gap-y-10 small:grid-cols-3 medium:grid-cols-4 small:gap-x-6" data-testid="products-list">
-          {visible.map((product) => <li key={product.id}><ProductPreview product={product} region={region} /></li>)}
+          {visible.map((product) => <li key={product.id} className="min-w-0"><ProductPreview product={product} region={region} /></li>)}
         </ul>
       ) : (
         <div className="border border-semantic-border-subtle bg-semantic-surface-muted/40 px-6 py-14 text-center">
-          <h2 className="font-serif text-2xl text-semantic-text-primary">No products found</h2>
-          <p className="mt-3 text-sm text-semantic-text-muted">Try another category or search term.</p>
+          <h2 className="font-serif text-2xl text-semantic-text-primary"><Copy en="No products found" de="Keine Produkte gefunden" /></h2>
+          <p className="mt-3 text-sm text-semantic-text-muted"><Copy en="Try another category or search term." de="Probiere eine andere Kategorie oder einen anderen Suchbegriff." /></p>
         </div>
       )}
       {totalPages > 1 && <Pagination data-testid="product-pagination" page={safePage} totalPages={totalPages} />}

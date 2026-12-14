@@ -1,5 +1,6 @@
 "use server"
 
+import { market } from "@lib/market"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
@@ -59,16 +60,19 @@ export async function getOrSetCart(countryCode: string) {
     throw new Error(`Region not found for country code: ${countryCode}`)
   }
 
-  let cart = await retrieveCart(undefined, "id,region_id")
+  if (countryCode !== (await market()).country) throw new Error("Delivery country has changed")
+  let cart = await retrieveCart(undefined, "id,region_id,currency_code")
 
   const headers = {
     ...(await getAuthHeaders()),
   }
 
-  if (!cart) {
+  if (!cart || cart.region_id !== region.id || cart.currency_code !== region.currency_code) {
     const locale = await getLocale()
+    const sales_channel_id = (await market()).channel ?? undefined
+    if (countryCode === "de" && !sales_channel_id) throw new Error("German sales channel unavailable")
     const cartResp = await sdk.store.cart.create(
-      { region_id: region.id, locale: locale || undefined },
+      { region_id: region.id, sales_channel_id, locale: locale || undefined },
       {},
       headers
     )
@@ -76,12 +80,6 @@ export async function getOrSetCart(countryCode: string) {
 
     await setCartId(cart.id)
 
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
-  }
-
-  if (cart && cart?.region_id !== region.id) {
-    await sdk.store.cart.update(cart.id, { region_id: region.id }, {}, headers)
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag)
   }
@@ -115,16 +113,18 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
 }
 
 export async function addToCart({
+  productId,
   variantId,
   quantity,
   countryCode,
 }: {
+  productId: string
   variantId: string
   quantity: number
   countryCode: string
 }) {
-  if (!variantId) {
-    throw new Error("Missing variant ID when adding to cart")
+  if (!/^prod_[a-zA-Z0-9_-]{1,80}$/.test(productId) || !/^variant_[a-zA-Z0-9_-]{1,80}$/.test(variantId) || quantity !== 1) {
+    throw new Error("Invalid product selection")
   }
 
   const cart = await getOrSetCart(countryCode)
@@ -137,24 +137,30 @@ export async function addToCart({
     ...(await getAuthHeaders()),
   }
 
-  await sdk.store.cart
-    .createLineItem(
-      cart.id,
-      {
-        variant_id: variantId,
-        quantity,
-      },
-      {},
-      headers
-    )
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
-    .catch(medusaError)
+  try {
+    await sdk.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity }, {}, headers)
+  } catch (error) {
+    // A competing order can reserve the last unit between rendering and adding.
+    // Re-read the scoped variant on a rejected write. Never return SDK errors
+    // or infer that stock is zero just because this customer's cart is full.
+    const status = (error as { status?: number })?.status
+    if (status === 400 || status === 409 || status === 422) {
+      const current = await sdk.client.fetch<{ products: HttpTypes.StoreProduct[] }>("/store/products", {
+        query: { id: [productId], region_id: cart.region_id, fields: "+variants.inventory_quantity" },
+        cache: "no-store",
+      }).catch(() => null)
+      const variant = current?.products[0]?.variants?.find(item => item.id === variantId)
+      if (variant?.manage_inventory && !variant.allow_backorder && variant.inventory_quantity != null &&
+          variant.inventory_quantity <= 0) return { status: "sold-out" } as const
+      return { status: "unavailable" } as const
+    }
+    medusaError(error)
+  }
+  for (const tag of ["carts", "fulfillment"]) {
+    const key = await getCacheTag(tag)
+    if (key) revalidateTag(key)
+  }
+  return { status: "added" } as const
 }
 
 export async function updateLineItem({
@@ -350,6 +356,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     const state = String(formData.get("shipping_address.province") || "").trim()
     const area = String(formData.get("shipping_address.address_2") || "").trim()
     const country = String(formData.get("shipping_address.country_code") || "").trim().toLowerCase()
+    if (country !== (await market()).country) return "Choose the delivery country in the store menu before checking out."
     const postalCode = String(formData.get("shipping_address.postal_code") || "").trim()
     if (!email) throw new Error("Enter your email address before continuing.")
     const coverage = await getDeliveryCoverage()
@@ -452,26 +459,13 @@ export async function checkPaymentOrder() {
  * @param countryCode
  */
 export async function updateRegion(countryCode: string, currentPath: string) {
-  const cartId = await getCartId()
-  const region = await getRegion(countryCode)
-
-  if (!region) {
-    throw new Error(`Region not found for country code: ${countryCode}`)
+  if (!/^[a-z]{2}$/.test(countryCode) || !(await getRegion(countryCode))) {
+    throw new Error("Unsupported country")
   }
-
-  if (cartId) {
-    await updateCart({ region_id: region.id })
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
-  }
-
-  const regionCacheTag = await getCacheTag("regions")
-  revalidateTag(regionCacheTag)
-
-  const productsCacheTag = await getCacheTag("products")
-  revalidateTag(productsCacheTag)
-
-  redirect(`/${countryCode}${currentPath}`)
+  // The target market gets its own cart. Never relabel a priced cart or its payment session.
+  const path = /^\/(?:cart|store|world|account|delivery|returns|terms|privacy)$/.test(currentPath)
+    ? currentPath : currentPath === "" || currentPath === "/" ? "" : "/store"
+  redirect(`/${countryCode}${path}`)
 }
 
 export async function listCartOptions() {

@@ -10,7 +10,7 @@ import {
   getCacheTag,
   getCartId,
   removeAuthToken,
-  removeCartId,
+  removeAllCartIds,
   setAuthToken,
 } from "./cookies"
 
@@ -161,7 +161,7 @@ export async function signout(countryCode: string) {
 
   await revalidateCustomerViews()
 
-  await removeCartId()
+  await removeAllCartIds()
 
   const cartCacheTag = await getCacheTag("carts")
   revalidateTag(cartCacheTag)

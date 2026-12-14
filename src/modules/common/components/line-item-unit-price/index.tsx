@@ -1,3 +1,4 @@
+import { Copy } from "@lib/language"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
@@ -27,7 +28,7 @@ const LineItemUnitPrice = ({
         <>
           <p>
             {style === "default" && (
-              <span className="text-ui-fg-muted">Original: </span>
+              <span className="text-ui-fg-muted"><Copy en="Original:" de="Ursprünglich" /> </span>
             )}
             <span
               className="line-through"
