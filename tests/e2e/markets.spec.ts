@@ -8,7 +8,7 @@ test("navigation targets do not overlap and content stays aligned from phone to 
   for (const country of ["ng", "de"]) {
     await page.goto("/" + country)
     await page.evaluate(() => document.fonts.ready)
-    for (const width of [320, 359, 360, 375, 390, 511, 512, 768, 820, 1024, 1180, 1440, 1708, 1920]) {
+    for (const width of [320, 359, 360, 375, 390, 511, 512, 768, 820, 1024, 1180, 1440, 1708, 1920, 2560, 3425, 3440, 3840]) {
       await page.setViewportSize({ width, height: width === 768 ? 1024 : 820 })
       const geometry = await page.evaluate(() => {
         const logo = document.querySelector<HTMLElement>('[data-testid="nav-store-link"]')!
@@ -28,6 +28,41 @@ test("navigation targets do not overlap and content stays aligned from phone to 
       expect(geometry, country + " at " + width).toMatchObject({ overlap: false, overflow: 0 })
       expect(geometry.gutter, "matching edges at " + width).toBeLessThan(1)
       expect(geometry.center, "centred logo at " + width).toBeLessThan(1)
+    }
+  }
+})
+
+test("the gift study and its controls stay on the page grid on ultrawide displays", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  for (const route of ["/de", "/ng", "/de/world", "/ng/world"]) {
+    await page.goto(route)
+    const stage = page.getByTestId("gift-study")
+    await stage.scrollIntoViewIfNeeded()
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [1440, 1920, 2560, 3425, 3440, 3840]) {
+      await page.setViewportSize({ width, height: 1440 })
+      const geometry = await stage.evaluate(el => {
+        const figure = el.closest("figure")!
+        const media = figure.getBoundingClientRect()
+        const text = figure.previousElementSibling!.querySelector("h1, h2")!.getBoundingClientRect()
+        const menu = document.querySelector('[data-testid="nav-menu-button"]')!.getBoundingClientRect()
+        const cart = document.querySelector('[data-testid="nav-cart-link"]')!.getBoundingClientRect()
+        const buttons = Array.from(figure.querySelectorAll("button"), b => b.getBoundingClientRect())
+        const center = document.documentElement.clientWidth / 2
+        return {
+          leftEdge: Math.abs(text.left - menu.left),
+          rightEdge: Math.abs(media.right - cart.right),
+          center: Math.abs(media.left - center),
+          controlsInside: buttons.every(b => b.left >= center && b.right <= cart.right),
+          width: media.width,
+        }
+      })
+      const label = route + " at " + width
+      expect(geometry.leftEdge, label).toBeLessThan(1)
+      expect(geometry.rightEdge, label).toBeLessThan(1)
+      expect(geometry.center, label).toBeLessThan(1)
+      expect(geometry.controlsInside, label).toBe(true)
+      expect(geometry.width, label).toBeLessThanOrEqual(672)
     }
   }
 })

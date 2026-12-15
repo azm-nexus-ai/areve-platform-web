@@ -64,14 +64,26 @@
     padding-inline: var(--gutter);
   }
 
+  /* Use the same measuring box as the navigation and product grid.
+     Keep the artwork full-bleed only when it stacks below the copy. */
+  .showcase {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .showcase-copy { padding-inline: var(--gutter); }
+  @media (max-width: 767px) {
+    .content-container.showcase { padding-inline: 0; }
+  }
+  @media (min-width: 768px) {
+    .showcase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .showcase-copy { padding-inline-start: 0; }
+  }
+
   .hero-copy {
-    padding-inline: var(--gutter);
     font-size: clamp(35px, 9.5vw, 56px);
   }
   @media (min-width: 768px) {
     .hero-copy {
-      /* Percentage padding is relative to this half of the grid. */
-      padding-inline-start: max(var(--gutter), calc(100% - 720px + var(--gutter)));
       font-size: clamp(34px, 4.6vw, 64px);
     }
   }
