@@ -1,5 +1,6 @@
 "use client"
 
+import { paymentSteps, stripeProvider } from "@lib/util/stripe-sandbox"
 import { useText } from "@lib/language"
 import { Copy } from "@lib/language"
 import { RadioGroup } from "@headlessui/react"
@@ -21,12 +22,13 @@ const Payment = ({
   availablePaymentMethods: any[]
 }) => {
   const activeSession = cart.payment_collection?.payment_sessions?.find(
-    (paymentSession: any) => ["pending", "authorized", "captured"].includes(paymentSession.status)
+    (paymentSession: any) => paymentSteps.includes(paymentSession.status)
   )
 
   const t = useText()
   const paymentInfoMap = {
     ...paymentProviders,
+    [stripeProvider]: { ...paymentProviders[stripeProvider], title: t("Test card (Stripe)", "Testkarte (Stripe)") },
     pp_system_default: { ...paymentProviders.pp_system_default, title: t("Simulated payment — review only", "Simulierte Zahlung im Testbetrieb") },
   } as typeof paymentProviders
   const [isLoading, setIsLoading] = useState(false)
@@ -183,7 +185,7 @@ const Payment = ({
             onClick={handleSubmit}
             isLoading={isLoading}
             disabled={
-              (!selectedPaymentMethod && !paidByGiftcard)
+              isLoading || (!paidByGiftcard && !availablePaymentMethods?.some(method => method.id === selectedPaymentMethod))
             }
             data-testid="submit-payment-button"
           >
@@ -222,6 +224,8 @@ const Payment = ({
                   <Text>
                     {isPaystack(selectedPaymentMethod)
                       ? "Pay securely on Paystack after reviewing your order."
+                      : selectedPaymentMethod === stripeProvider
+                      ? t("Enter your test card after reviewing your order.", "Gib deine Testkarte nach Prüfung der Bestellung ein.")
                       : t("Simulated payment. No money will be charged.", "Testzahlung. Es wird kein Geld abgebucht.")}
                   </Text>
                 </div>

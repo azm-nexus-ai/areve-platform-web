@@ -67,6 +67,15 @@ test("the gift study and its controls stay on the page grid on ultrawide display
   }
 })
 
+test("a Stripe callback outside the sandbox drops all return parameters without creating a checkout", async ({ request }) => {
+  const response = await request.get("/de/checkout/stripe/callback?payment_intent=pi_fixture&payment_intent_client_secret=fixture&redirect_status=succeeded", { maxRedirects: 0 })
+  expect(response.status()).toBe(303)
+  expect(response.headers().location).toBe("/de/cart")
+  expect(response.headers()["cache-control"]).toContain("no-store")
+  expect(response.headers()["referrer-policy"]).toBe("no-referrer")
+  expect(response.headers()["set-cookie"] ?? "").not.toContain("_medusa_cart_id")
+})
+
 test("German language switch preserves the page and isolates the other market", async ({ page }) => {
   await page.goto("/de/store?q=Geschenkbox")
   await expect(page.getByTestId("products-list").locator('a[href="/de/products/sample-gift-box"]').first()).toBeVisible()

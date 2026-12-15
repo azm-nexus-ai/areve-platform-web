@@ -1,5 +1,6 @@
 "use server"
 
+import { previewStripeKey } from "@lib/util/stripe-sandbox"
 import { market } from "@lib/market"
 import { localReviewEnabled } from "../../../local-review"
 import { cache } from "react"
@@ -25,10 +26,17 @@ const configForRequest = cache(async (): Promise<AreveConfig> => {
   })
   const { country, t } = await market()
   if (country !== "de") return config
+  const local = localReviewEnabled()
+  const key = !local && config.checkout_available
+    ? previewStripeKey(fromApi?.stripe_sandbox_key, process.env.VERCEL_ENV, country) : undefined
+  const announcement = key
+    ? t("Stripe sandbox · Test data and @areve.test email addresses only", "Stripe-Testbetrieb · Nur Testdaten und E-Mail-Adressen mit @areve.test")
+    : t("Germany preview · Sample prices · Checkout unavailable", "Deutschland-Vorschau · Musterpreise · Kasse deaktiviert")
   return {
     ...config, currency_code: "eur", country_code: "de", free_delivery_threshold: 0,
-    checkout_available: localReviewEnabled() && config.checkout_available,
-    content: { ...config.content, announcement: { enabled: !localReviewEnabled(), text: t("Germany preview · Sample prices · Checkout unavailable", "Deutschland-Vorschau · Musterpreise · Kasse deaktiviert"), link: null } },
+    stripe_sandbox_key: key,
+    checkout_available: (local || !!key) && config.checkout_available,
+    content: { ...config.content, announcement: { enabled: !local, text: announcement, link: null } },
   }
 })
 

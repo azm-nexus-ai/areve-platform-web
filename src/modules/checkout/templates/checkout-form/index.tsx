@@ -1,3 +1,4 @@
+import { getAreveConfig } from "@lib/data/areve"
 import { Copy } from "@lib/language"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { listCartPaymentMethods } from "@lib/data/payment"
@@ -23,7 +24,7 @@ export default async function CheckoutForm({
     return null
   }
 
-  const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? "")
+  const [paymentMethods, config] = await Promise.all([listCartPaymentMethods(cart.region?.id ?? ""), getAreveConfig()])
 
   if (!paymentMethods) {
     return <p role="alert" className="text-sm text-semantic-text-error"><Copy en="Checkout options are temporarily unavailable. Please try again later." de="Die Kasse ist gerade nicht verfügbar. Bitte versuche es später noch einmal." /></p>
@@ -31,13 +32,19 @@ export default async function CheckoutForm({
 
   return (
     <div className="w-full grid grid-cols-1 gap-y-8">
+      {config.stripe_sandbox_key && (
+        <p role="note" className="border border-semantic-border-subtle bg-semantic-surface-muted p-4 text-sm leading-6">
+          <Copy en="Stripe sandbox. Use fictional details, a test card and an address like shop@areve.test. No money or goods will be sent."
+            de="Stripe-Testbetrieb. Verwende erfundene Daten, eine Testkarte und eine Adresse wie shop@areve.test. Es erfolgt keine Abbuchung oder Lieferung." />
+        </p>
+      )}
       <Addresses cart={cart} customer={customer} coverage={coverage} />
 
       <Shipping cart={cart} availableShippingMethods={shippingMethods} />
 
       <Payment cart={cart} availablePaymentMethods={paymentMethods} />
 
-      <Review cart={cart} />
+      <Review cart={cart} stripeKey={config.stripe_sandbox_key} />
     </div>
   )
 }

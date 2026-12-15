@@ -1,5 +1,6 @@
 "use server"
 
+import { getAreveConfig } from "./areve"
 import { market } from "@lib/market"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
@@ -356,7 +357,12 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     const state = String(formData.get("shipping_address.province") || "").trim()
     const area = String(formData.get("shipping_address.address_2") || "").trim()
     const country = String(formData.get("shipping_address.country_code") || "").trim().toLowerCase()
-    if (country !== (await market()).country) return "Choose the delivery country in the store menu before checking out."
+    const current = await market()
+    if (country !== current.country) return "Choose the delivery country in the store menu before checking out."
+    if (country === "de" && (await getAreveConfig()).stripe_sandbox_key &&
+        !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@areve\.test$/i.test(email)) {
+      return current.t("Use a test address such as shop@areve.test.", "Verwende eine Testadresse wie shop@areve.test.")
+    }
     const postalCode = String(formData.get("shipping_address.postal_code") || "").trim()
     if (!email) throw new Error("Enter your email address before continuing.")
     const coverage = await getDeliveryCoverage()

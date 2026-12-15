@@ -1,5 +1,7 @@
 "use client"
 
+import { paymentSteps, stripeCheckout, stripeProvider } from "@lib/util/stripe-sandbox"
+import StripeCard from "../stripe-card"
 import { Copy } from "@lib/language"
 import { isManual, isPaystack } from "@lib/constants"
 import { checkPaymentOrder, placeOrder } from "@lib/data/cart"
@@ -11,11 +13,13 @@ import ErrorMessage from "../error-message"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
+  stripeKey?: string
   "data-testid": string
 }
 
 const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
+  stripeKey,
   "data-testid": dataTestId,
 }) => {
   const notReady =
@@ -25,10 +29,16 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     !cart.email ||
     (cart.shipping_methods?.length ?? 0) < 1
 
-  const paymentSession = cart.payment_collection?.payment_sessions?.[0]
+  const paymentSession = cart.payment_collection?.payment_sessions?.find(session => paymentSteps.includes(session.status))
+  if (paymentSession?.provider_id === stripeProvider) {
+    const stripe = stripeCheckout(cart, stripeKey)
+    return stripe && !notReady
+      ? <StripeCard key={stripe.intentId} {...stripe} />
+      : <p role="alert"><Copy en="The card session is unavailable. Please check your basket and payment status." de="Die Kartenzahlung ist nicht verfügbar. Bitte prüfe Warenkorb und Zahlungsstatus." /></p>
+  }
 
   switch (true) {
-    case isPaystack(paymentSession?.provider_id):
+    case cart.currency_code === "ngn" && isPaystack(paymentSession?.provider_id):
       return (
         <PaystackPaymentButton
           notReady={notReady}
