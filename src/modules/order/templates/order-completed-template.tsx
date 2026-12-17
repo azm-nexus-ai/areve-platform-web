@@ -1,5 +1,5 @@
 import { Copy } from "@lib/language"
-import { hasRecordedRefund } from "@lib/util/refund-summary"
+import { hasRecordedRefund, refundProgress } from "@lib/util/refund-summary"
 import { Heading } from "@medusajs/ui"
 
 import CartTotals from "@modules/common/components/cart-totals"
@@ -28,7 +28,7 @@ export default async function OrderCompletedTemplate({
             level="h1"
             className="flex flex-col gap-y-3 font-serif text-areve-ink text-4xl small:text-5xl mb-4"
           >
-            {hasRecordedRefund(order) ? (
+            {hasRecordedRefund(order) || refundProgress(order) ? (
               <span><Copy en="Order details" de="Bestelldetails" /></span>
             ) : (
               <>

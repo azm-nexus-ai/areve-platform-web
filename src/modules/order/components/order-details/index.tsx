@@ -1,5 +1,5 @@
 import { Copy } from "@lib/language"
-import { hasRecordedRefund, refundSummary } from "@lib/util/refund-summary"
+import { hasRecordedRefund, refundProgress, refundSummary } from "@lib/util/refund-summary"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { Text } from "@medusajs/ui"
@@ -11,6 +11,7 @@ type OrderDetailsProps = {
 
 const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
   const refund = refundSummary(order)
+  const progress = refundProgress(order)
   const hasRefund = hasRecordedRefund(order)
   const money = (amount: number) => convertToLocale({ amount, currency_code: order.currency_code })
   const formatStatus = (str: string) => {
@@ -39,6 +40,25 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
       <Text className="mt-2 text-areve-walnut">
         <Copy en="Order number:" de="Bestellnummer" /> <span data-testid="order-id">{order.display_id}</span>
       </Text>
+
+      {progress && (
+        <section className="mt-5 border-l-2 border-areve-walnut bg-areve-sand/30 p-4 text-areve-ink" role="status">
+          {progress.pending > 0 && (
+            <p className="font-medium tabular-nums" data-testid="refund-pending">
+              <Copy en="Refund pending" de="Erstattung ausstehend" /> · {money(progress.pending)}
+            </p>
+          )}
+          {progress.failed && (
+            <p className="font-medium" data-testid="refund-failed">
+              <Copy en="A refund attempt failed." de="Ein Erstattungsversuch ist fehlgeschlagen." />
+            </p>
+          )}
+          <p className="mt-1 text-sm leading-6">
+            <Copy en="This is a test order. No further payment is needed."
+              de="Das ist eine Testbestellung. Du musst nichts weiter bezahlen." />
+          </p>
+        </section>
+      )}
 
       {hasRefund && (
         <section className="mt-5 border-l-2 border-areve-walnut bg-areve-sand/30 p-4 text-areve-ink">

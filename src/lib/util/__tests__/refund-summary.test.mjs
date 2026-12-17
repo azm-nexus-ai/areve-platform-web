@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { refundSummary } from "../refund-summary.ts"
+import { refundProgress, refundSummary } from "../refund-summary.ts"
 
 const collection = { id: "pay_col_a", currency_code: "eur", captured_amount: 29.85, refunded_amount: 10 }
 const order = { currency_code: "eur", payment_status: "partially_refunded", payment_collections: [collection] }
@@ -28,4 +28,17 @@ test("no misleading amounts for incomplete, duplicated or contradictory payment 
   assert.equal(refundSummary({ ...order, payment_collections: [collection, collection] }), null)
   assert.equal(refundSummary({ ...order, payment_collections: [] }), null)
   assert.equal(refundSummary({ ...order, payment_status: "refunded" }), null)
+})
+
+test("pending and failed sandbox attempts never count as completed refunds", () => {
+  const project = (change = {}, payment = {}) => refundProgress({ ...order, payment_status: "captured",
+    payment_collections: [{ ...collection, refunded_amount: 0, payments: [{ provider_id: "pp_stripe_stripe" }],
+      metadata: { areve_stripe_refunds: { succeeded: 0, pending: 1000, failed: 0, ...change } }, ...payment }] })
+  assert.deepEqual(project(), { pending: 10, failed: false })
+  assert.deepEqual(project({ pending: 0, failed: 2985 }), { pending: 0, failed: true })
+  assert.equal(project({ succeeded: 2985, pending: 0, failed: 2985 }, { refunded_amount: 29.85 }), null)
+  for (const bad of [{ pending: 2986 }, { pending: -1 }, { succeeded: 10 }, { failed: "1" }, { pending: 1.1 }]) {
+    assert.equal(project(bad), null)
+  }
+  assert.equal(project({}, { payments: [{ provider_id: "pp_paystack_paystack" }] }), null)
 })
