@@ -6,7 +6,7 @@ import { notFound } from "next/navigation"
 type Props = { params: Promise<{ id: string }> }
 
 export const metadata: Metadata = {
-  title: "Order Confirmed | AREVÉ",
+  title: "Order Confirmed",
   description: "Your order confirmation and details.",
 }
 

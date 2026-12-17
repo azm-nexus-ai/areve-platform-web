@@ -1,9 +1,9 @@
+import { cache } from "react"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
 import ProductTemplate from "@modules/products/templates"
-import { HttpTypes } from "@medusajs/types"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
@@ -52,47 +52,27 @@ export async function generateStaticParams() {
   }
 }
 
-function getImagesForVariant(
-  product: HttpTypes.StoreProduct,
-  selectedVariantId?: string
-) {
-  const productImages = product.images ?? []
-
-  if (!selectedVariantId || !product.variants) {
-    return productImages
-  }
-
-  const variant = product.variants.find((v) => v.id === selectedVariantId)
-  const variantImages = variant?.images ?? []
-
-  if (!variantImages.length) {
-    return productImages
-  }
-
-  const imageIds = new Set(variantImages.map((image) => image.id))
-  return productImages.filter((image) => imageIds.has(image.id))
-}
+const productForRequest = cache(async (countryCode: string, handle: string) => {
+  const { response } = await listProducts({ countryCode, queryParams: { handle } })
+  return response.products[0]
+})
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
-  const { handle } = params
   const region = await getRegion(params.countryCode)
 
   if (!region) {
     notFound()
   }
 
-  const product = await listProducts({
-    countryCode: params.countryCode,
-    queryParams: { handle },
-  }).then(({ response }) => response.products[0])
+  const product = await productForRequest(params.countryCode, params.handle)
 
   if (!product) {
     notFound()
   }
 
   return {
-    title: `${product.title} | AREVÉ`,
+    title: product.title,
     description: `${product.title}`,
     openGraph: {
       title: `${product.title} | AREVÉ`,
@@ -105,24 +85,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function ProductPage(props: Props) {
   const params = await props.params
   const region = await getRegion(params.countryCode)
-  const searchParams = await props.searchParams
-
-  const selectedVariantId = searchParams.v_id
 
   if (!region) {
     notFound()
   }
 
-  const pricedProduct = await listProducts({
-    countryCode: params.countryCode,
-    queryParams: { handle: params.handle },
-  }).then(({ response }) => response.products[0])
+  const pricedProduct = await productForRequest(params.countryCode, params.handle)
 
   if (!pricedProduct) {
     notFound()
   }
 
-  const images = getImagesForVariant(pricedProduct, selectedVariantId)
+  const images = pricedProduct.images ?? []
 
   return (
     <ProductTemplate

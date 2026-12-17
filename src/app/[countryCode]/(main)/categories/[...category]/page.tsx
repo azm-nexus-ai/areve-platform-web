@@ -1,3 +1,5 @@
+import { market } from "@lib/market"
+import { catalogueLabel } from "@lib/util/catalogue-label"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getCategoryByHandle, listCategories } from "@lib/data/categories"
@@ -29,9 +31,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params
   const productCategory = await getCategoryByHandle(category)
   if (!productCategory) notFound()
+  const { t } = await market()
+  const title = catalogueLabel(productCategory.name, t)
   return {
-    title: `${productCategory.name} | AREVÉ`,
-    description: productCategory.description ?? `Explore ${productCategory.name} at AREVÉ.`,
+    title,
+    description: productCategory.description ?? t(`Explore ${title} at AREVÉ.`, `Entdecke ${title} bei AREVÉ.`),
   }
 }
 

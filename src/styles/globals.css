@@ -3,6 +3,8 @@
 @import "tailwindcss/utilities";
 
 @layer base {
+  :root { --gutter: clamp(16px, 4.5vw, 48px); }
+  h1, h2, h3 { overflow-wrap: anywhere; }
   body { @apply bg-areve-ivory text-areve-ink antialiased; }
   ::selection { background: #D8C8B0; color: #252522; }
   :focus-visible { outline: 2px solid #604A3A; outline-offset: 4px; }
@@ -58,7 +60,56 @@
 
 @layer components {
   .content-container {
-    @apply max-w-[1440px] w-full mx-auto px-6 small:px-12;
+    @apply max-w-[1440px] w-full mx-auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Use the same measuring box as the navigation and product grid.
+     Keep the artwork full-bleed only when it stacks below the copy. */
+  .showcase {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .showcase-copy { padding-inline: var(--gutter); }
+  @media (max-width: 767px) {
+    .content-container.showcase { padding-inline: 0; }
+  }
+  @media (min-width: 768px) {
+    .showcase { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .showcase-copy { padding-inline-start: 0; }
+  }
+
+  .hero-copy {
+    font-size: clamp(35px, 9.5vw, 56px);
+  }
+  @media (min-width: 768px) {
+    .hero-copy {
+      font-size: clamp(34px, 4.6vw, 64px);
+    }
+  }
+  .cart-items { container-type: inline-size; }
+  @container (max-width: 680px) {
+    .cart-items table, .cart-items tbody { display: block; width: 100%; }
+    .cart-items thead { @apply sr-only; }
+    .cart-items tr[data-testid="product-row"] {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr);
+      gap: .75rem;
+      padding-block: 1rem;
+      height: auto;
+    }
+    .cart-items tr[data-testid="product-row"] td {
+      padding: 0;
+      width: auto;
+      height: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    .cart-items td:first-child { grid-row: span 3; }
+    .cart-items td:first-child a { max-width: 100%; }
+    .cart-items td:nth-child(4) { display: none; }
+    .cart-items td:last-child { grid-column: 2; justify-self: start; }
   }
 
   .eyebrow { @apply text-[11px] font-medium uppercase tracking-[0.22em] leading-5; }

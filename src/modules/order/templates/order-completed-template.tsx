@@ -1,3 +1,5 @@
+import { Copy } from "@lib/language"
+import { hasRecordedRefund, refundProgress } from "@lib/util/refund-summary"
 import { Heading } from "@medusajs/ui"
 
 import CartTotals from "@modules/common/components/cart-totals"
@@ -26,16 +28,22 @@ export default async function OrderCompletedTemplate({
             level="h1"
             className="flex flex-col gap-y-3 font-serif text-areve-ink text-4xl small:text-5xl mb-4"
           >
-            <span>Thank you.</span>
-            <span className="font-sans text-base font-normal leading-7">Your order is confirmed.</span>
+            {hasRecordedRefund(order) || refundProgress(order) ? (
+              <span><Copy en="Order details" de="Bestelldetails" /></span>
+            ) : (
+              <>
+                <span><Copy en="Thank you." de="Vielen Dank." /></span>
+                <span className="font-sans text-base font-normal leading-7"><Copy en="Your order is confirmed." de="Deine Bestellung ist bestätigt." /></span>
+              </>
+            )}
           </Heading>
           <OrderDetails order={order} />
           <Heading level="h2" className="font-serif text-3xl">
-            Summary
+            <Copy en="Summary" de="Übersicht" />
           </Heading>
           <Items order={order} />
           <CartTotals totals={order} />
-          {typeof order.metadata?.gift_message === "string" && order.metadata.gift_message && <section className="my-4 border-l-2 border-areve-walnut bg-areve-sand/30 p-5"><h2 className="font-serif text-2xl">Your gift note</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7">{order.metadata.gift_message}</p></section>}
+          {typeof order.metadata?.gift_message === "string" && order.metadata.gift_message && <section className="my-4 border-l-2 border-areve-walnut bg-areve-sand/30 p-5"><h2 className="font-serif text-2xl"><Copy en="Your gift note" de="Deine Grußkarte" /></h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7">{order.metadata.gift_message}</p></section>}
           <ShippingDetails order={order} />
           <PaymentDetails order={order} />
           <Help />

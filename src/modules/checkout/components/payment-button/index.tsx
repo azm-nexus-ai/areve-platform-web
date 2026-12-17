@@ -1,5 +1,8 @@
 "use client"
 
+import { paymentSteps, stripeCheckout, stripeProvider } from "@lib/util/stripe-sandbox"
+import StripeCard from "../stripe-card"
+import { Copy } from "@lib/language"
 import { isManual, isPaystack } from "@lib/constants"
 import { checkPaymentOrder, placeOrder } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
@@ -10,11 +13,13 @@ import ErrorMessage from "../error-message"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
+  stripeKey?: string
   "data-testid": string
 }
 
 const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
+  stripeKey,
   "data-testid": dataTestId,
 }) => {
   const notReady =
@@ -24,10 +29,16 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
     !cart.email ||
     (cart.shipping_methods?.length ?? 0) < 1
 
-  const paymentSession = cart.payment_collection?.payment_sessions?.[0]
+  const paymentSession = cart.payment_collection?.payment_sessions?.find(session => paymentSteps.includes(session.status))
+  if (paymentSession?.provider_id === stripeProvider) {
+    const stripe = stripeCheckout(cart, stripeKey)
+    return stripe && !notReady
+      ? <StripeCard key={stripe.intentId} {...stripe} />
+      : <p role="alert"><Copy en="The card session is unavailable. Please check your basket and payment status." de="Die Kartenzahlung ist nicht verfügbar. Bitte prüfe Warenkorb und Zahlungsstatus." /></p>
+  }
 
   switch (true) {
-    case isPaystack(paymentSession?.provider_id):
+    case cart.currency_code === "ngn" && isPaystack(paymentSession?.provider_id):
       return (
         <PaystackPaymentButton
           notReady={notReady}
@@ -40,7 +51,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
       )
     default:
-      return <Button disabled>Select a payment method</Button>
+      return <Button disabled><Copy en="Select a payment method" de="Zahlungsart wählen" /></Button>
   }
 }
 
@@ -108,8 +119,8 @@ const PaystackPaymentButton = ({
       >
         {requiresCheck ? "Check order status" : "Pay with Paystack"}
       </Button>
-      {requiresCheck && reference && <p className="mt-3 break-all text-xs leading-5 text-semantic-text-muted">Payment reference: <span className="select-all font-mono">{reference}</span></p>}
-      {!requiresCheck && <button type="button" onClick={checkOrder} disabled={submitting} className="mt-3 block min-h-11 text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">Already paid? Check order status</button>}
+      {requiresCheck && reference && <p className="mt-3 break-all text-xs leading-5 text-semantic-text-muted"><Copy en="Payment reference:" de="Zahlungsreferenz" /> <span className="select-all font-mono">{reference}</span></p>}
+      {!requiresCheck && <button type="button" onClick={checkOrder} disabled={submitting} className="mt-3 block min-h-11 text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"><Copy en="Already paid? Check order status" de="Schon bezahlt? Bestellstatus prüfen" /></button>}
       <ErrorMessage
         error={errorMessage}
         data-testid="paystack-payment-error-message"
@@ -147,7 +158,7 @@ const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
         size="large"
         data-testid="submit-order-button"
       >
-        Place review order
+        <Copy en="Place review order" de="Testbestellung aufgeben" />
       </Button>
       <ErrorMessage
         error={errorMessage}

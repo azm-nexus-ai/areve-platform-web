@@ -1,3 +1,4 @@
+import { useText } from "@lib/language"
 import { Label } from "@medusajs/ui"
 import React, { useId, useImperativeHandle, useState } from "react"
 
@@ -20,6 +21,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inputRef = React.useRef<HTMLInputElement>(null)
     const generatedId = useId()
     const inputId = id ?? generatedId
+    const t = useText()
     const [showPassword, setShowPassword] = useState(false)
     const inputType = type === "password" && showPassword ? "text" : type
 
@@ -51,7 +53,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           {type === "password" && (
             <button
               type="button"
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("Hide password", "Passwort ausblenden") : t("Show password", "Passwort anzeigen")}
               aria-pressed={showPassword}
               aria-controls={inputId}
               onClick={() => setShowPassword(!showPassword)}

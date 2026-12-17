@@ -1,26 +1,40 @@
+import { germanStorefront, marketMatchesCurrency } from "./lib/util/market"
+import { secureCookies } from "../local-review"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "ng"
-let cachedCountries: Set<string> = new Set()
+type CountryMap = Map<string, ReturnType<typeof germanStorefront>>
+let cachedCountries: CountryMap = new Map()
 let updatedAt = 0
+let lastMissingCountryCheck = 0
+let pendingCountries: Promise<CountryMap> | null = null
 
-async function getCountries() {
-  if (cachedCountries.size && updatedAt > Date.now() - 3600_000) return cachedCountries
+async function getCountries(refresh = false) {
+  if (!refresh && cachedCountries.size && updatedAt > Date.now() - 60_000) return cachedCountries
+  if (pendingCountries) return pendingCountries
+  pendingCountries = fetchCountries()
+  try { return await pendingCountries } finally { pendingCountries = null }
+}
+
+async function fetchCountries() {
   if (!BACKEND_URL || !PUBLISHABLE_API_KEY) throw new Error("Shop configuration unavailable")
   const response = await fetch(`${BACKEND_URL}/store/regions`, {
     headers: { "x-publishable-api-key": PUBLISHABLE_API_KEY },
-    next: { revalidate: 3600, tags: ["regions"] },
-    cache: "force-cache",
+    cache: "no-store",
     signal: AbortSignal.timeout(5000),
   })
   if (!response.ok) throw new Error("Regions unavailable")
   const { regions } = await response.json() as { regions: HttpTypes.StoreRegion[] }
-  const countries = new Set<string>()
+  const countries: CountryMap = new Map()
   regions?.forEach(region => region.countries?.forEach(country => {
-    if (country.iso_2) countries.add(country.iso_2.toLowerCase())
+    const code = country.iso_2?.toLowerCase()
+    const market = code === "de" ? germanStorefront(region.metadata) : null
+    if (code && marketMatchesCurrency(code, region.currency_code) && (code !== "de" || market)) {
+      countries.set(code, market)
+    }
   }))
   if (!countries.size) throw new Error("Regions unavailable")
   // Replace the map so deleted regions cannot survive a refresh indefinitely.
@@ -33,20 +47,38 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname
   if (pathname === "/areve-logo.png" || pathname === "/favicon.ico") return NextResponse.next()
 
-  let countries: Set<string>
+  let countries: CountryMap
+  const segment = pathname.split("/")[1]
   try {
     countries = await getCountries()
+    const code = segment.toLowerCase()
+    // Discover newly activated markets without amplifying requests for unknown codes.
+    if (/^[a-z]{2}$/.test(code) && !countries.has(code) && lastMissingCountryCheck < Date.now() - 5000) {
+      lastMissingCountryCheck = Date.now()
+      countries = await getCountries(true)
+    }
   } catch {
     return new NextResponse("The shop is temporarily unavailable. Please try again shortly.", {
       status: 503,
       headers: { "Retry-After": "30", "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
     })
   }
-  const segment = pathname.split("/")[1]
+  // Keep the provider's recovery fragment in the browser. The redirect
+  // has a fixed same-origin destination and only applies to a configured DE market.
+  if (request.method === "GET" && pathname === "/ng/reset-password" &&
+      countries.has("de") && request.cookies.get("_areve_recovery_market")?.value === "de") {
+    const target = request.nextUrl.clone()
+    target.pathname = "/de/reset-password"
+    target.search = ""
+    const response = NextResponse.redirect(target, 307)
+    response.headers.set("Cache-Control", "private, no-store")
+    response.headers.set("Referrer-Policy", "no-referrer")
+    return response
+  }
   const geoCountry = request.headers.get("x-vercel-ip-country")?.toLowerCase()
   const country = countries.has(segment.toLowerCase()) ? segment.toLowerCase()
     : geoCountry && countries.has(geoCountry) ? geoCountry
-    : countries.has(DEFAULT_REGION) ? DEFAULT_REGION : countries.values().next().value!
+    : countries.has(DEFAULT_REGION) ? DEFAULT_REGION : countries.keys().next().value!
   const hasCountry = segment === country
   const url = request.nextUrl.clone()
   if (!hasCountry) {
@@ -54,10 +86,19 @@ export async function middleware(request: NextRequest) {
       ? pathname.replace(`/${segment}`, `/${country}`)
       : `/${country}${pathname === "/" ? "" : pathname}`
   }
-  const response = hasCountry ? NextResponse.next() : NextResponse.redirect(url, 307)
+  const headers = new Headers(request.headers)
+  headers.set("x-areve-country", country)
+  headers.delete("x-areve-channel")
+  headers.delete("x-areve-public-key")
+  const market = countries.get(country)
+  if (market) {
+    headers.set("x-areve-channel", market.channel)
+    headers.set("x-areve-public-key", market.key)
+  }
+  const response = hasCountry ? NextResponse.next({ request: { headers } }) : NextResponse.redirect(url, 307)
   if (!request.cookies.has("_medusa_cache_id")) {
     response.cookies.set("_medusa_cache_id", crypto.randomUUID(), {
-      maxAge: 86400, path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
+      maxAge: 86400, path: "/", httpOnly: true, sameSite: "lax", secure: secureCookies(),
     })
   }
   return response
