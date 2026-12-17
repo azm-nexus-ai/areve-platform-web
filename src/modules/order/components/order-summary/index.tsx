@@ -8,7 +8,7 @@ type OrderSummaryProps = {
 
 const OrderSummary = ({ order }: OrderSummaryProps) => {
   const getAmount = (amount?: number | null) => {
-    if (!amount) {
+    if (amount == null) {
       return
     }
 
@@ -43,6 +43,12 @@ const OrderSummary = ({ order }: OrderSummaryProps) => {
             <span><Copy en="Shipping" de="Versand" /></span>
             <span>{getAmount(order.shipping_total)}</span>
           </div>
+          {order.credit_line_total > 0 && (
+            <div className="flex items-center justify-between">
+              <span><Copy en="Credit" de="Gutschrift" /></span>
+              <span>{getAmount(-order.credit_line_total)}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span><Copy en="Taxes" de="Steuern" /></span>
             <span>{getAmount(order.tax_total)}</span>

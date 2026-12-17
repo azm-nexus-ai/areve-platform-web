@@ -13,6 +13,7 @@ type CartTotalsProps = {
     item_subtotal?: number | null
     shipping_subtotal?: number | null
     discount_subtotal?: number | null
+    credit_line_total?: number | null
   }
 }
 
@@ -24,6 +25,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
     item_subtotal,
     shipping_subtotal,
     discount_subtotal,
+    credit_line_total,
   } = totals
 
   return (
@@ -55,6 +57,12 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
                 currency_code,
               })}
             </span>
+          </div>
+        )}
+        {!!credit_line_total && credit_line_total > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            <span><Copy en="Credit" de="Gutschrift" /></span>
+            <span data-testid="order-credit">{convertToLocale({ amount: -credit_line_total, currency_code })}</span>
           </div>
         )}
         <div className="flex justify-between">

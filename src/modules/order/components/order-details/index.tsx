@@ -1,4 +1,6 @@
 import { Copy } from "@lib/language"
+import { hasRecordedRefund, refundSummary } from "@lib/util/refund-summary"
+import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { Text } from "@medusajs/ui"
 
@@ -8,6 +10,9 @@ type OrderDetailsProps = {
 }
 
 const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
+  const refund = refundSummary(order)
+  const hasRefund = hasRecordedRefund(order)
+  const money = (amount: number) => convertToLocale({ amount, currency_code: order.currency_code })
   const formatStatus = (str: string) => {
     const formatted = str.split("_").join(" ")
 
@@ -17,14 +22,13 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
   return (
     <div>
       <Text>
-        <Copy en="Your confirmation email is on its way to" de="Die Bestellbestätigung geht an" />{" "}
+        <Copy en="Order email address" de="E-Mail-Adresse zur Bestellung" />{" "}
         <span
           className="text-areve-ink font-medium break-all"
           data-testid="order-email"
         >
           {order.email}
         </span>
-        .
       </Text>
       <Text className="mt-2">
         <Copy en="Order date:" de="Bestelldatum" />{" "}
@@ -36,6 +40,28 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
         <Copy en="Order number:" de="Bestellnummer" /> <span data-testid="order-id">{order.display_id}</span>
       </Text>
 
+      {hasRefund && (
+        <section className="mt-5 border-l-2 border-areve-walnut bg-areve-sand/30 p-4 text-areve-ink">
+          <h2 className="font-medium" data-testid="refund-status">
+            {order.payment_status === "refunded"
+              ? <Copy en="Fully refunded" de="Vollständig erstattet" />
+              : <Copy en="Partially refunded" de="Teilweise erstattet" />}
+          </h2>
+          {refund && (
+            <dl className="mt-2 space-y-1 text-sm leading-6 tabular-nums">
+              <div className="flex flex-wrap justify-between gap-x-4">
+                <dt><Copy en="Amount refunded" de="Erstatteter Betrag" /></dt>
+                <dd data-testid="refund-amount">{money(refund.refunded)}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-x-4">
+                <dt><Copy en="Paid after refund" de="Gezahlt nach Erstattung" /></dt>
+                <dd data-testid="net-paid">{money(refund.net)}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
+      )}
+
       <div className="flex flex-wrap items-center text-compact-small gap-4 mt-4">
         {showStatus && (
           <>
@@ -45,7 +71,7 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
                 {formatStatus(order.fulfillment_status)}
               </span>
             </Text>
-            <Text>
+            {!hasRefund && <Text>
               <Copy en="Payment status:" de="Zahlungsstatus" />{" "}
               <span
                 className="text-ui-fg-subtle "
@@ -53,7 +79,7 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
               >
                 {formatStatus(order.payment_status)}
               </span>
-            </Text>
+            </Text>}
           </>
         )}
       </div>
