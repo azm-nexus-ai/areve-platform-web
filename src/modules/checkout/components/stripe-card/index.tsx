@@ -2,7 +2,7 @@
 
 import { checkPaymentOrder } from "@lib/data/cart"
 import { useText } from "@lib/language"
-import { paymentAction } from "@lib/util/stripe-sandbox"
+import { stripeResponseAction } from "@lib/util/stripe-sandbox"
 import { Button } from "@medusajs/ui"
 import type { Stripe, StripeElements, StripePaymentElement } from "@stripe/stripe-js"
 import { useEffect, useRef, useState } from "react"
@@ -20,7 +20,7 @@ export default function StripeCard({ publishableKey, clientSecret, intentId, cen
   const host = useRef<HTMLDivElement>(null)
   const checkout = useRef<{ stripe: Stripe; elements: StripeElements } | null>(null)
   const lock = useRef(false)
-  const [attempt, setAttempt] = useState(0)
+  const [attempt, setAttempt] = useState({ authenticationFailed: false })
   const [phase, setPhase] = useState<Phase>("loading")
   const [complete, setComplete] = useState(false)
   const [error, setError] = useState<string>()
@@ -46,11 +46,10 @@ export default function StripeCard({ publishableKey, clientSecret, intentId, cen
       if (disposed) return
       const stripe = await loadStripe(publishableKey)
       if (!stripe || disposed) return unavailable()
-      const { paymentIntent } = await stripe.retrievePaymentIntent(clientSecret)
+      const result = await stripe.retrievePaymentIntent(clientSecret)
       if (disposed || !host.current) return
-      if (!paymentIntent || paymentIntent.id !== intentId || paymentIntent.livemode !== false ||
-          paymentIntent.currency !== "eur" || paymentIntent.amount !== cents) return unavailable()
-      const action = paymentAction(paymentIntent.status)
+      const action = stripeResponseAction(result, intentId, cents)
+      if (!result.paymentIntent || action === "unavailable") return unavailable()
       if (action === "authenticate") {
         window.clearTimeout(timeout)
         resume.current = stripe
@@ -61,6 +60,12 @@ export default function StripeCard({ publishableKey, clientSecret, intentId, cen
         window.clearTimeout(timeout)
         setPhase("pending")
         return
+      }
+
+      if (attempt.authenticationFailed || result.paymentIntent.last_payment_error?.code === "payment_intent_authentication_failure") {
+        setError(locale === "de"
+          ? "Die Bankbestätigung ist fehlgeschlagen. Versuche es erneut oder verwende eine andere Testkarte."
+          : "Bank verification failed. Try again or use a different test card.")
       }
 
       const elements = stripe.elements({
@@ -81,7 +86,7 @@ export default function StripeCard({ publishableKey, clientSecret, intentId, cen
       element.on("change", event => {
         if (disposed) return
         setComplete(event.complete)
-        setError(undefined)
+        if (!event.empty) setError(undefined)
       })
       element.on("loaderror", unavailable)
       element.mount(host.current)
@@ -115,35 +120,31 @@ export default function StripeCard({ publishableKey, clientSecret, intentId, cen
       lock.current = true
       return verify()
     }
-    if (phase === "authenticate" && resume.current) {
-      lock.current = true
-      setPhase("paying")
-      try {
-        const { paymentIntent } = await resume.current.handleNextAction({ clientSecret })
-        if (paymentIntent?.id === intentId && paymentIntent.status === "succeeded") return await verify()
-        setPhase("pending")
-      } catch {
-        setPhase("pending")
-      } finally {
-        lock.current = false
-      }
-      return
-    }
+    const bank = phase === "authenticate" ? resume.current : null
     const current = checkout.current
-    if (!current || !complete || phase !== "ready") return
+    const confirm = bank
+      ? () => bank.handleNextAction({ clientSecret })
+      : current && complete && phase === "ready"
+        ? () => current.stripe.confirmPayment({
+            elements: current.elements, redirect: "if_required",
+            confirmParams: { return_url: window.location.origin + "/de/checkout/stripe/callback" },
+          })
+        : null
+    if (!confirm) return
     lock.current = true
     setPhase("paying")
     setError(undefined)
     try {
-      const result = await current.stripe.confirmPayment({
-        elements: current.elements, redirect: "if_required",
-        confirmParams: { return_url: window.location.origin + "/de/checkout/stripe/callback" },
-      })
-      if (result.paymentIntent?.id === intentId && paymentAction(result.paymentIntent.status) === "complete") {
-        return await verify()
+      const result = await confirm()
+      const action = stripeResponseAction(result, intentId, cents)
+      if (action === "complete") return await verify()
+      if (action === "reload" || (bank && action === "correct")) {
+        setPhase("loading")
+        setAttempt({ authenticationFailed: true })
+        return
       }
-      if (result.error?.type === "card_error" || result.error?.type === "validation_error") {
-        setError(result.error.message || t("Check your test card.", "Bitte prüfe deine Testkarte."))
+      if (action === "correct") {
+        setError(result.error?.message || t("Check your test card.", "Bitte prüfe deine Testkarte."))
         setPhase("ready")
         return
       }
@@ -169,7 +170,7 @@ export default function StripeCard({ publishableKey, clientSecret, intentId, cen
       {phase === "unavailable" ? (
         <>
           <p role="alert">{t("Card status unavailable. Please try loading it again.", "Kartenstatus nicht verfügbar. Bitte versuche es erneut.")}</p>
-          <Button type="button" onClick={() => setAttempt(n => n + 1)}>{t("Reload", "Erneut laden")}</Button>
+          <Button type="button" onClick={() => setAttempt({ authenticationFailed: false })}>{t("Reload", "Erneut laden")}</Button>
         </>
       ) : (
         <Button type="button" size="large" data-testid="submit-order-button" onClick={submit}

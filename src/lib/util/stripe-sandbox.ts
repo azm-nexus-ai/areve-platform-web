@@ -1,4 +1,5 @@
 import type { HttpTypes } from "@medusajs/types"
+import type { PaymentIntentOrSetupIntentResult } from "@stripe/stripe-js"
 
 export const stripeProvider = "pp_stripe_stripe"
 export const paymentSteps = ["pending", "authorized", "captured", "requires_more", "pending_authorization"]
@@ -31,4 +32,15 @@ export function paymentAction(status?: string) {
   if (status === "requires_action") return "authenticate"
   if (status === "requires_payment_method" || status === "requires_confirmation") return "pay"
   return "check"
+}
+
+// A failed challenge can surface as an invalid_request_error. Only a fresh
+// retrieval of the same unpaid intent can reopen the card form after 3DS.
+export function stripeResponseAction(result: PaymentIntentOrSetupIntentResult, intentId: string, cents: number) {
+  const { paymentIntent, error } = result
+  if (error?.code === "payment_intent_authentication_failure") return "reload"
+  if (error?.type === "card_error" || error?.type === "validation_error") return "correct"
+  if (!paymentIntent || paymentIntent.id !== intentId || paymentIntent.livemode !== false ||
+      paymentIntent.currency !== "eur" || paymentIntent.amount !== cents) return "unavailable"
+  return paymentAction(paymentIntent.status)
 }

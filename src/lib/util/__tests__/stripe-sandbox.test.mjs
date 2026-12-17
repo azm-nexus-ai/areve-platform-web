@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { paymentAction, previewStripeKey, stripeCheckout, stripeProvider } from "../stripe-sandbox.ts"
+import { paymentAction, previewStripeKey, stripeCheckout, stripeProvider, stripeResponseAction } from "../stripe-sandbox.ts"
 
 const key = "pk_test_" + "a".repeat(24)
 const metadata = { session_id: "payses_example", areve_cart_id: "cart_example", areve_market: "de" }
@@ -37,5 +37,24 @@ test("authentication resumes, uncertain and paid intents never start another pay
   assert.equal(paymentAction("succeeded"), "complete")
   for (const status of ["processing", "canceled", "requires_capture", undefined]) {
     assert.equal(paymentAction(status), "check")
+  }
+})
+
+test("failed 3DS requires a fresh intent before another payment attempt", () => {
+  const act = result => stripeResponseAction(result, data.id, data.amount)
+  for (const type of ["invalid_request_error", "card_error"]) {
+    assert.equal(act({ error: { type, code: "payment_intent_authentication_failure" } }), "reload")
+  }
+  assert.equal(act({ error: { type: "validation_error" } }), "correct")
+  assert.equal(act({ error: { type: "card_error", code: "card_declined" } }), "correct")
+  assert.equal(act({ error: { type: "api_connection_error" } }), "unavailable")
+  assert.equal(act({ setupIntent: {} }), "unavailable")
+  for (const [status, action] of [["requires_payment_method", "pay"], ["requires_action", "authenticate"],
+    ["processing", "check"], ["succeeded", "complete"]]) {
+    const paymentIntent = { ...data, status }
+    assert.equal(act({ paymentIntent }), action)
+    for (const change of [{ id: "pi_elsewhere" }, { livemode: true }, { amount: 1 }, { currency: "ngn" }]) {
+      assert.equal(act({ paymentIntent: { ...paymentIntent, ...change } }), "unavailable")
+    }
   }
 })
