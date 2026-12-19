@@ -14,7 +14,7 @@ type ProductCardProps = {
 }
 
 export default function ProductCard({ product, isFeatured, region }: ProductCardProps) {
-  const { cheapestPrice } = getProductPrice({ product })
+  const { cheapestPrice, showStartingPrice } = getProductPrice({ product })
   const choices = (product.variants ?? []).map(variant => {
     const price = getPricesForVariant(variant)
     return {
@@ -44,7 +44,7 @@ export default function ProductCard({ product, isFeatured, region }: ProductCard
             {product.title}
           </Text>
           <div className="max-w-full text-sm text-semantic-text-primary">
-            {cheapestPrice ? <PreviewPrice price={cheapestPrice} /> : null}
+            {cheapestPrice ? <PreviewPrice price={cheapestPrice} showStartingPrice={showStartingPrice} /> : null}
           </div>
         </div>
     </LocalizedClientLink>

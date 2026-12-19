@@ -1,4 +1,4 @@
-import { HttpTypes } from "@medusajs/types"
+import type { HttpTypes } from "@medusajs/types"
 import { getPercentageDiff } from "./get-percentage-diff"
 import { convertToLocale } from "./money"
 
@@ -71,9 +71,17 @@ export function getProductPrice({
     return getPricesForVariant(variant)
   }
 
+  const lowest = cheapestPrice()
+  const showStartingPrice = !variantId && !!lowest && !!product.variants?.some(variant => {
+    const price = variant.calculated_price
+    return price?.currency_code === lowest.currency_code &&
+      (price?.calculated_amount ?? 0) > lowest.calculated_price_number
+  })
+
   return {
     product,
-    cheapestPrice: cheapestPrice(),
+    cheapestPrice: lowest,
+    showStartingPrice,
     variantPrice: variantPrice(),
   }
 }

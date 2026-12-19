@@ -93,6 +93,7 @@ const MobileActions: React.FC<MobileActionsProps> = ({
                         selectedPrice.price_type === "sale",
                     })}
                   >
+                    {price.showStartingPrice && t("From ", "Ab ")}
                     {selectedPrice.calculated_price}
                   </span>
                 </div>

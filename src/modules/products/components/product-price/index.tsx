@@ -11,7 +11,7 @@ export default function ProductPrice({
   product: HttpTypes.StoreProduct
   variant?: HttpTypes.StoreProductVariant
 }) {
-  const { cheapestPrice, variantPrice } = getProductPrice({
+  const { cheapestPrice, variantPrice, showStartingPrice } = getProductPrice({
     product,
     variantId: variant?.id,
   })
@@ -29,7 +29,7 @@ export default function ProductPrice({
           "text-ui-fg-interactive": selectedPrice.price_type === "sale",
         })}
       >
-        {!variant && "From "}
+        {showStartingPrice && <Copy en="From " de="Ab " />}
         <span
           data-testid="product-price"
           data-value={selectedPrice.calculated_price_number}
