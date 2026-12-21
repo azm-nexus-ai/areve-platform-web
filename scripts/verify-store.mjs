@@ -1,0 +1,40 @@
+import { pathToFileURL } from "node:url"
+
+// Run in a trusted release environment. Never print keys, response bodies or URLs.
+export async function verifyStore(env, request = fetch) {
+  let origin
+  try { origin = new URL(env.MEDUSA_BACKEND_URL) } catch { throw Error("Set MEDUSA_BACKEND_URL") }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)
+  if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/" ||
+      (origin.protocol !== "https:" && !(loopback && origin.protocol === "http:" && env.AREVE_ENVIRONMENT !== "production"))) {
+    throw Error("Provide a trusted HTTPS API origin")
+  }
+  const key = env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
+  if (!/^pk_[A-Za-z0-9_-]{5,160}$/.test(key ?? "")) throw Error("Set the Medusa publishable key for this API")
+  const read = async (path, field) => {
+    let response
+    try {
+      response = await request(new URL("/store/" + path, origin), {
+        headers: { "x-publishable-api-key": key }, redirect: "error", signal: AbortSignal.timeout(10000),
+      })
+    } catch { throw Error("Cannot reach the configured store API") }
+    if (!response.ok) throw Error(`Store ${field} returned HTTP ${response.status}. Verify API origin and publishable key together.`)
+    const body = await response.json().catch(() => null)
+    if (!Array.isArray(body?.[field])) throw Error(`Unexpected store ${field} response`)
+    return body[field]
+  }
+  const regions = await read("regions", "regions")
+  if (!regions.length) throw Error("The store has no configured regions")
+  await Promise.all([
+    read("collections?limit=1&fields=id,handle", "collections"),
+    read("product-categories?limit=1&fields=id,handle", "product_categories"),
+    read("products?limit=1&fields=id,handle", "products"),
+  ])
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  verifyStore(process.env).then(() => console.log("Store API and catalogue verified")).catch(error => {
+    console.error(error.message)
+    process.exitCode = 1
+  })
+}

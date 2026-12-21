@@ -15,7 +15,7 @@ Owner: Fawwaz Sanni Ola Dotun · Backend: [areve-platform-api](../areve-platform
   Paystack returns them to `/ng/checkout/paystack/callback`, which completes the order
 - WhatsApp click-to-chat link in the footer (`NEXT_PUBLIC_WHATSAPP_NUMBER`)
 - **LAWDE Shield monitoring**: server-side rendering, route-handler and server-action errors are reported via `src/instrumentation.ts` when `LAWDE_API_KEY` is set (browser capture to follow)
-- CI: unit tests, lint, typecheck and production build; missing staging build configuration fails explicitly.
+- CI runs unit tests, lint, type checks and a production build against a disposable configuration. Pull requests do not receive service credentials.
 
 ## Run locally
 
@@ -32,7 +32,9 @@ npm run dev                   # http://localhost:8000
 1. Vercel → Add New Project → import `azm-nexus-ai/areve-platform-web` (framework: Next.js, defaults are fine).
 2. Environment variables: `MEDUSA_BACKEND_URL` (the Railway API URL), `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`, `NEXT_PUBLIC_BASE_URL` (the Vercel URL), `NEXT_PUBLIC_DEFAULT_REGION=ng`, `AREVE_ENVIRONMENT=staging` until an approved live release, `LAWDE_API_KEY`, `LAWDE_APP_ID`, `LAWDE_ENVIRONMENT=production` (or `staging`), and `NEXT_PUBLIC_R2_PUBLIC_URL` for the public image origin.
 3. Add the Vercel URL to the API's `STORE_CORS`, and set the Paystack callback URL to `<vercel-url>/ng/checkout/paystack/callback`.
-4. The API must be live before the first Vercel build, because pages are pre-rendered from it.
+4. Use `npm run build:release` for a hosted release. This checks the configured API, store key and catalogue before building. Run `npm run verify:store` again before promotion. Check the URL and publishable key as a pair after a database change. The CI build uses loopback values and must never be promoted.
+
+Collection, category and product pages resolve the catalogue on request, after the market and language are known. A failed store connection blocks release even when compilation succeeds.
 
 Shop settings such as the WhatsApp number come from the API (`GET /store/areve/config`); `NEXT_PUBLIC_WHATSAPP_NUMBER` is only a fallback.
 

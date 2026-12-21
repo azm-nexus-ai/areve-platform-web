@@ -2,9 +2,7 @@ import { market } from "@lib/market"
 import { catalogueLabel } from "@lib/util/catalogue-label"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { getCollectionByHandle, listCollections } from "@lib/data/collections"
-import { listRegions } from "@lib/data/regions"
-import { StoreCollection, StoreRegion } from "@medusajs/types"
+import { getCollectionByHandle } from "@lib/data/collections"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
@@ -15,16 +13,6 @@ type Props = {
     sortBy?: SortOptions
     category?: string
   }>
-}
-
-export async function generateStaticParams() {
-  const { collections } = await listCollections({ fields: "id,handle,title" })
-  const countryCodes = await listRegions().then((regions: StoreRegion[]) =>
-    regions.flatMap((r) => r.countries?.map((c) => c.iso_2).filter(Boolean) || [])
-  )
-  return countryCodes.flatMap((countryCode) =>
-    collections.map((collection: StoreCollection) => ({ countryCode, handle: collection.handle }))
-  )
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
