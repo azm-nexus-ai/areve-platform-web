@@ -1,3 +1,4 @@
+import { storeUnavailable } from "./lib/util/store-unavailable"
 import { acceptsMarketRequest, regionMarket } from "./lib/util/market"
 import { storefrontTarget } from "../storefront-target"
 import { secureCookies } from "../local-review"
@@ -64,10 +65,8 @@ export async function middleware(request: NextRequest) {
       countries = await getCountries(true)
     }
   } catch {
-    return new NextResponse("The shop is temporarily unavailable. Please try again shortly.", {
-      status: 503,
-      headers: { "Retry-After": "30", "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
-    })
+    const country = TARGET?.country ?? (segment.toLowerCase() || DEFAULT_REGION)
+    return storeUnavailable(request, country, request.cookies.get("_areve_language_de")?.value)
   }
   // Keep the provider's recovery fragment in the browser. The redirect
   // has a fixed same-origin destination and only applies to a configured DE market.

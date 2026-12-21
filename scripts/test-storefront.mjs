@@ -40,8 +40,13 @@ async function check(country) {
   const identity = new Set()
   const bad = []
   const queries = []
+  let outage = false
   const api = createServer((req, res) => {
     const { pathname, searchParams } = new URL(req.url, "http://127.0.0.1")
+    if (outage && pathname === "/store/regions") {
+      res.writeHead(503).end()
+      return
+    }
     const privateRequest = pathname === "/store/customers/me" || pathname === "/store/carts/cart_" + country
     const record = privateRequest ? { cart: null, customer: null } : endpoints[pathname]
     if (privateRequest) {
@@ -82,6 +87,14 @@ async function check(country) {
     }
     const spoof = { "x-vercel-ip-country": other, "x-areve-country": other, "x-areve-channel": "sc_market_" + other,
       "x-areve-public-key": "pk_ci_local_spoof" }
+    outage = true
+    const down = await get("/" + country + "/checkout?reference=fixture-reference", { headers: { ...spoof, accept: "text/html" } })
+    assert.equal(down.status, 503)
+    assert.equal(down.headers.get("content-language"), country === "de" ? "de" : "en")
+    const warning = await down.text()
+    assert.ok(warning.includes(country === "de" ? "nicht erneut" : "do not pay again"))
+    assert.ok(!warning.includes("fixture-reference"))
+    outage = false
     const root = await get("/", { headers: spoof })
     assert.equal(root.status, 307, country + " root redirect")
     assert.equal(new URL(root.headers.get("location"), base).pathname, "/" + country)
