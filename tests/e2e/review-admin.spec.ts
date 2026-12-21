@@ -71,13 +71,31 @@ test("concurrent Owner editors retain drafts and load saved settings explicitly"
     // Saving a different field from the stale page preserves current coverage.
     await homeB.getByLabel("Headline", { exact: true }).fill("Saved seasonal collection")
     await homeB.getByRole("button", { name: "Save", exact: true }).click()
-    await expect(second.getByText("Saved. Refresh the shop to see the updated content.")).toBeVisible()
+    await expect(second.getByText("Saved changes for Nigeria · English.")).toBeVisible()
     const savedCoverage = await (await page.request.get(settingPath("delivery-coverage"))).json()
     expect(savedCoverage.value.zones[0].name).toBe("Saved by first Owner")
     await homeA.getByLabel("Headline", { exact: true }).fill("Unsaved homepage draft")
     await homeA.getByRole("button", { name: "Save", exact: true }).click()
     await expect(homeA.getByRole("alert")).toContainText("changed in another session")
     await expect(homeA.getByLabel("Headline", { exact: true })).toHaveValue("Unsaved homepage draft")
+
+    // A conflict must stay with its own edition. Each unsaved draft survives
+    // switching both the delivery market and the German shop's language.
+    const edition = homeA.getByLabel("Market and language")
+    const headline = homeA.getByLabel("Headline", { exact: true })
+    await edition.selectOption("storefront-content-de")
+    await expect(homeA.getByRole("button", { name: "Save", exact: true })).toBeEnabled()
+    await headline.fill("Winter in Berlin")
+    await edition.selectOption("storefront-content-de-en")
+    await expect(headline).not.toHaveValue("Winter in Berlin")
+    await headline.fill("Winter in Germany")
+    await edition.selectOption("storefront-content-de")
+    await expect(headline).toHaveValue("Winter in Berlin")
+    await edition.selectOption("storefront-content-de-en")
+    await expect(headline).toHaveValue("Winter in Germany")
+    await edition.selectOption("storefront-content")
+    await expect(headline).toHaveValue("Unsaved homepage draft")
+    await expect(homeA.getByRole("alert")).toContainText("changed in another session")
 
     await coverageB.getByRole("button", { name: "Load latest saved coverage", exact: true }).click()
     await expect(coverageB.getByLabel("Zone name", { exact: true }).first()).toHaveValue("Saved by first Owner")

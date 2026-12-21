@@ -125,7 +125,7 @@ test("account checkout, real reset link, session revocation and fresh sign-in", 
   } finally { await old.close() }
 })
 
-test("German sign-up and recovery keep the selected market in the same browser", async ({ page }) => {
+test("German sign-in is isolated and recovery opens the correct market without cookies", async ({ page }) => {
   const email = `mitglied-${Date.now()}-${test.info().project.name}@areve.test`
   const unique = () => `Review-${crypto.randomUUID()}`
   await page.goto("/de/account")
@@ -138,6 +138,11 @@ test("German sign-up and recovery keep the selected market in the same browser",
   await form.getByTestId("password-input").fill(unique())
   await form.getByRole("button", { name: "Konto erstellen", exact: true }).click()
   await expect(page.getByTestId("welcome-message")).toContainText("Willkommen, Ada")
+  await page.goto("/ng/account")
+  await expect(page.getByTestId("sign-in-button")).toBeVisible()
+  await expect(page.getByTestId("welcome-message")).toHaveCount(0)
+  await page.goto("/de/account")
+  await expect(page.getByTestId("welcome-message")).toContainText("Willkommen, Ada")
   await page.getByTestId("profile-link").click()
   await expect(page.getByRole("heading", { name: "Profil" })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -147,7 +152,9 @@ test("German sign-up and recovery keep the selected market in the same browser",
   await page.getByRole("textbox", { name: /E-Mail-Adresse/ }).fill(email)
   await page.getByRole("button", { name: "Link anfordern" }).click()
   await expect(page.getByRole("status")).toContainText("Falls ein Konto")
-  const message = await waitForEmail(page, email, "Reset your")
+  const message = await waitForEmail(page, email, "Dein AREVÉ-Passwort zurücksetzen")
+  // The trusted email link must work on a second device with no market hint.
+  await page.context().clearCookies()
   await message.getByTestId("review-reset-link").click()
   await expect(page.getByLabel(/^Neues Passwort/)).toBeVisible()
   await expect(page).toHaveURL(/\/de\/reset-password$/)
