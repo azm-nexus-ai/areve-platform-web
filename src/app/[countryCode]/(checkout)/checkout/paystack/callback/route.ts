@@ -12,7 +12,8 @@ export async function GET(
   { params }: { params: Promise<{ countryCode: string }> }
 ) {
   const { countryCode: requestedCountry } = await params
-  const countryCode = /^[a-z]{2}$/.test(requestedCountry) ? requestedCountry : "ng"
+  if (requestedCountry !== "ng") return new NextResponse(null, { status: 404 })
+  const countryCode = requestedCountry
   const status = request.nextUrl.searchParams.get("status")
   const retry = (payment: string) => {
     const query = new URLSearchParams({ step: "review", payment })

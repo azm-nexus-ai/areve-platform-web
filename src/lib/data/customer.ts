@@ -11,7 +11,7 @@ import {
   getCacheTag,
   getCartId,
   removeAuthToken,
-  removeAllCartIds,
+  removeCartId,
   setAuthToken,
 } from "./cookies"
 
@@ -151,7 +151,8 @@ export async function login(_currentState: unknown, formData: FormData) {
   }
 }
 
-export async function signout(countryCode: string) {
+export async function signout(_countryCode: string) {
+  const { country } = await market()
   try {
     await sdk.auth.logout()
   } catch {
@@ -162,12 +163,12 @@ export async function signout(countryCode: string) {
 
   await revalidateCustomerViews()
 
-  await removeAllCartIds()
+  await removeCartId()
 
   const cartCacheTag = await getCacheTag("carts")
   revalidateTag(cartCacheTag)
 
-  redirect(`/${/^[a-z]{2}$/.test(countryCode) ? countryCode : "ng"}/account`)
+  redirect(`/${country}/account`)
 }
 
 export async function transferCart() {

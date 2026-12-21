@@ -14,6 +14,7 @@ import { Locale } from "@lib/data/locales"
 import BrandMark from "@modules/common/components/brand-mark"
 
 type SideMenuProps = {
+  otherShop?: "ng" | "de" | null
   regions: HttpTypes.StoreRegion[] | null
   locales: Locale[] | null
   currentLocale: string | null
@@ -33,7 +34,7 @@ function retainMenuFocus(event: KeyboardEvent<HTMLDivElement>) {
   controls[next].focus()
 }
 
-export default function SideMenu({ regions, locales, currentLocale, categories }: SideMenuProps) {
+export default function SideMenu({ otherShop, regions, locales, currentLocale, categories }: SideMenuProps) {
   const t = useText()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
@@ -54,6 +55,12 @@ export default function SideMenu({ regions, locales, currentLocale, categories }
           <div className="flex flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-6">
             <div className="mb-5 grid gap-3 border-b border-areve-sand pb-5">
               {regions && <CountrySelect regions={regions} />}
+              {otherShop && (
+                <a className="brand-link inline-flex min-h-11 items-center" rel="noreferrer"
+                  href={otherShop === "de" ? "https://de.areve.cc/de" : "https://ng.areve.cc/ng"}>
+                  {otherShop === "de" ? "Shop in Germany · EUR" : t("Shop in Nigeria · NGN", "Zum Shop für Nigeria · NGN")}
+                </a>
+              )}
               {!!locales?.length && <LanguageSelect locales={locales} currentLocale={currentLocale} onChanged={close} />}
             </div>
             <LocalizedClientLink href="/store" onClick={close} className="mb-4 flex min-h-11 items-center font-serif text-3xl hover:text-areve-walnut"><Copy en="Shop all" de="Alle Produkte" /></LocalizedClientLink>

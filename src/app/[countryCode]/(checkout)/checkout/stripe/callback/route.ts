@@ -12,7 +12,8 @@ const back = (path: string) => new NextResponse(null, { status: 303, headers: {
 } })
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ countryCode: string }> }) {
-  if ((await params).countryCode !== "de" || process.env.VERCEL_ENV !== "preview") return back("/de/cart")
+  if ((await params).countryCode !== "de") return new NextResponse(null, { status: 404 })
+  if (process.env.VERCEL_ENV !== "preview") return back("/de/cart")
   const [cart, config] = await Promise.all([retrieveCart(), getAreveConfig()])
   if (!cart) return back("/de/cart")
   const session = stripeCheckout(cart, config.stripe_sandbox_key)

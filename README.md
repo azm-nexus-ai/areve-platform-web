@@ -27,6 +27,10 @@ npm install
 npm run dev                   # http://localhost:8000
 ```
 
+## Release one market at a time
+
+Use [the market release guide](docs/market-releases.md) for the shared `main` branch, target variables, isolated local tests, verification and rollback. `AREVE_MARKET=combined` is reserved for review.
+
 ## Deploy on Vercel
 
 1. Vercel → Add New Project → import `azm-nexus-ai/areve-platform-web` (framework: Next.js, defaults are fine).

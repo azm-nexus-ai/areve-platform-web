@@ -2,6 +2,8 @@
 
 import { getAreveConfig } from "./areve"
 import { market } from "@lib/market"
+import { belongsToMarket } from "@lib/util/market"
+import { localReviewEnabled } from "../../../local-review"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
@@ -28,13 +30,11 @@ import { deliveryZone } from "@lib/util/delivery-coverage"
  * @returns The cart object if found, or null if not found.
  */
 export async function retrieveCart(cartId?: string, fields?: string) {
-  const id = cartId || (await getCartId())
+  const id = await getCartId()
+  if (!id || (cartId && cartId !== id)) return null
+  const { country, channel } = await market()
   fields ??=
     "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name"
-
-  if (!id) {
-    return null
-  }
 
   const headers = {
     ...(await getAuthHeaders()),
@@ -50,7 +50,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       // Payment callbacks and address changes must see the current server state.
       cache: "no-store",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
+    .then(({ cart }) => cart.id === id && belongsToMarket(country, channel, cart) ? cart : null)
     .catch(() => null)
 }
 
@@ -62,7 +62,7 @@ export async function getOrSetCart(countryCode: string) {
   }
 
   if (countryCode !== (await market()).country) throw new Error("Delivery country has changed")
-  let cart = await retrieveCart(undefined, "id,region_id,currency_code")
+  let cart = await retrieveCart(undefined, "id,region_id,currency_code,sales_channel_id")
 
   const headers = {
     ...(await getAuthHeaders()),
@@ -78,7 +78,7 @@ export async function getOrSetCart(countryCode: string) {
       headers
     )
     cart = cartResp.cart
-
+    if (!belongsToMarket(countryCode, sales_channel_id ?? null, cart)) throw new Error("Cart market mismatch")
     await setCartId(cart.id)
 
     const cartCacheTag = await getCacheTag("carts")
@@ -237,6 +237,7 @@ export async function setShippingMethod({
     ...(await getAuthHeaders()),
   }
 
+  if (!cartId || cartId !== await getCartId()) throw new Error("Your cart has changed.")
   return sdk.store.cart
     .addShippingMethod(cartId, { option_id: shippingMethodId }, {}, headers)
     .then(async () => {
@@ -254,8 +255,19 @@ export async function initiatePaymentSession(
     ...(await getAuthHeaders()),
   }
 
+  const current = await retrieveCart(cart.id)
+  const { country } = await market()
+  const config = await getAreveConfig()
+  const provider = localReviewEnabled() ? "pp_system_default"
+    : country === "de" ? "pp_stripe_stripe" : "pp_paystack_paystack"
+  if (!current || !config.checkout_available || data.provider_id !== provider) {
+    throw new Error("Payment unavailable for this market.")
+  }
   return sdk.store.payment
-    .initiatePaymentSession(cart, data, {}, headers)
+    .initiatePaymentSession(current, {
+      provider_id: provider,
+      ...(provider === "pp_paystack_paystack" ? { data: { email: current.email } } : {}),
+    }, {}, headers)
     .then(async (resp) => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag)
@@ -417,9 +429,10 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
  * @returns The cart object if the order was successful, or null if not.
  */
 export async function placeOrder(cartId?: string) {
-  const id = cartId || (await getCartId())
+  const id = await getCartId()
+  const current = await market()
 
-  if (!id) {
+  if (!id || (cartId && cartId !== id)) {
     throw new Error("No existing cart found when placing an order")
   }
 
@@ -428,7 +441,7 @@ export async function placeOrder(cartId?: string) {
   }
 
   const cartRes = await sdk.store.cart
-    .complete(id, {}, headers)
+    .complete(id, { fields: "+sales_channel_id" }, headers)
     .then(async (cartRes) => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag)
@@ -440,6 +453,9 @@ export async function placeOrder(cartId?: string) {
     const countryCode =
       cartRes.order.shipping_address?.country_code?.toLowerCase()
 
+    if (countryCode !== current.country || !belongsToMarket(current.country, current.channel, cartRes.order)) {
+      throw new Error("Order market mismatch")
+    }
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)
 

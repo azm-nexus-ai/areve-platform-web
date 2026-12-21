@@ -3,6 +3,7 @@
 import { market } from "@lib/market"
 import { cookies } from "next/headers"
 import { secureCookies } from "../../../local-review"
+import { storefrontTarget } from "../../../storefront-target"
 import { sdk } from "@lib/config"
 import { removeAuthToken } from "./cookies"
 import { redirect } from "next/navigation"
@@ -10,15 +11,16 @@ import { redirect } from "next/navigation"
 export type RecoveryState = { success: boolean; message: string }
 
 export async function requestPasswordReset(_previous: RecoveryState, form: FormData): Promise<RecoveryState> {
-  const { country, t } = await market()
+  const { country, language, t } = await market()
   const email = String(form.get("email") ?? "").trim()
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { success: false, message: t("Enter a valid email address.", "Gib eine gültige E-Mail-Adresse ein.") }
   try {
-    await sdk.auth.resetPassword("customer", "emailpass", { identifier: email })
-    // The provider link still opens /ng/reset-password. Retain only the
-    // requested market for the link lifetime, never the email or token.
-    const jar = await cookies()
-    if (country === "de" || country === "ng") {
+    await sdk.auth.resetPassword("customer", "emailpass", {
+      identifier: email, metadata: { areve_market: country, areve_language: language },
+    })
+    // Older APIs still send /ng links. Only the combined preview needs this fallback.
+    if (!storefrontTarget() && (country === "de" || country === "ng")) {
+      const jar = await cookies()
       jar.set("_areve_recovery_market", country, {
         path: "/ng/reset-password", maxAge: country === "de" ? 900 : 0,
         secure: secureCookies(), httpOnly: true, sameSite: "lax",

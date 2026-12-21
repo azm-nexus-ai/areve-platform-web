@@ -6,9 +6,11 @@
   "description": "AREVÉ Online Shop — storefront (Next.js + Medusa)",
   "scripts": {
     "dev": "next dev --turbopack -p 8000",
+    "prebuild": "node scripts/verify-store.mjs --if-live",
     "build": "next build",
+    "test:storefront": "node scripts/test-storefront.mjs",
     "verify:store": "node scripts/verify-store.mjs",
-    "build:release": "npm run verify:store && npm run build",
+    "build:release": "npm run verify:store && next build",
     "typecheck": "tsc --noEmit",
     "start": "next start -p 8000",
     "lint": "next lint",

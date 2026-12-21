@@ -4,7 +4,7 @@ The market is selected by the first URL segment. Germany defaults to German and 
 
 The storefront discovers the German sample channel and its scoped publishable Store API identifier from the preview region only in the isolated review stack or Vercel Preview. The middleware overwrites inbound marketplace headers. Germany is hidden without a valid region, EUR currency and channel. The private review stack uses a simulated payment. Hosted EUR checkout is restricted to Vercel Preview and a provisioned German Stripe sandbox. The API supplies a public test key via uncached shop settings. Stripe.js loads only when reviewing a matching German test card session. No Stripe environment variables are needed in the storefront. The API independently enforces the payment boundary. Never enable local review on a hosted service.
 
-In a future approved market deployment, explicit server configuration takes the form of `AREVE_DE_SALES_CHANNEL_ID` and `AREVE_DE_PUBLISHABLE_KEY` for a dedicated German sales channel. A public Store API identifier is required, never a secret API key. Real German payment and fulfilment configuration remains a separate release decision.
+See [market releases](market-releases.md) for the two dedicated targets. The optional `AREVE_DE_SALES_CHANNEL_ID` and `AREVE_DE_PUBLISHABLE_KEY` pair applies only to discovery in the combined review. A dedicated German build uses its own primary channel and primary publishable key. Real German payment and fulfilment configuration remains a separate release decision.
 
 ## Acceptance checks
 

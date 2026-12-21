@@ -1,4 +1,5 @@
 import { market } from "@lib/market"
+import { storefrontTarget } from "../../../../../storefront-target"
 import { catalogueLabel } from "@lib/util/catalogue-label"
 import { Copy } from "@lib/language"
 import { listCategories } from "@lib/data/categories"
@@ -15,6 +16,9 @@ import StoreHeader from "@modules/layout/components/store-header"
 
 export default async function Nav({ cart }: { cart: HttpTypes.StoreCart | null }) {
   const { t } = await market()
+  const target = storefrontTarget()
+  const otherShop = target && process.env.AREVE_MARKET_LINKS === "true"
+    ? target.country === "ng" ? "de" : "ng" : null
   const [regions, locales, currentLocale, categories, config] = await Promise.all([
     listRegions().then((regions: StoreRegion[]) => regions),
     listLocales(),
@@ -61,7 +65,7 @@ export default async function Nav({ cart }: { cart: HttpTypes.StoreCart | null }
       </div>
       <div className="sticky inset-x-0 top-0 z-50 small:static">
         <StoreHeader
-          menu={<SideMenu regions={regions} locales={locales} currentLocale={currentLocale} categories={categories} />}
+          menu={<SideMenu otherShop={otherShop} regions={regions} locales={locales} currentLocale={currentLocale} categories={categories} />}
           searchControl={<SearchOverlay key={currentLocale ?? "ng"} />}
           cart={cartAndAccount}
         />

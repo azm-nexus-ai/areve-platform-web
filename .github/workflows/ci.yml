@@ -29,6 +29,7 @@ jobs:
     env:
       # This build is disposable. Never expose a hosted API key to pull-request code.
       AREVE_ENVIRONMENT: staging
+      AREVE_MARKET: combined
       MEDUSA_BACKEND_URL: http://127.0.0.1:59911
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: pk_ci_local_store
       NEXT_TELEMETRY_DISABLED: "1"
@@ -43,3 +44,5 @@ jobs:
       - run: npm ci
       - name: Build without an external catalogue
         run: npm run build
+      - name: Check both storefronts against a local test catalogue
+        run: npm run test:storefront

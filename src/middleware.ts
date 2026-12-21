@@ -1,12 +1,14 @@
-import { germanStorefront, marketMatchesCurrency } from "./lib/util/market"
+import { acceptsMarketRequest, regionMarket } from "./lib/util/market"
+import { storefrontTarget } from "../storefront-target"
 import { secureCookies } from "../local-review"
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
-const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "ng"
-type CountryMap = Map<string, ReturnType<typeof germanStorefront>>
+const TARGET = storefrontTarget()
+const DEFAULT_REGION = TARGET?.country ?? (process.env.NEXT_PUBLIC_DEFAULT_REGION || "ng")
+type CountryMap = Map<string, { key: string; channel: string } | null>
 let cachedCountries: CountryMap = new Map()
 let updatedAt = 0
 let lastMissingCountryCheck = 0
@@ -31,8 +33,10 @@ async function fetchCountries() {
   const countries: CountryMap = new Map()
   regions?.forEach(region => region.countries?.forEach(country => {
     const code = country.iso_2?.toLowerCase()
-    const market = code === "de" ? germanStorefront(region.metadata) : null
-    if (code && marketMatchesCurrency(code, region.currency_code) && (code !== "de" || market)) {
+    if (!code) return
+    const market = regionMarket(region, code, TARGET)
+    if (market !== undefined) {
+      if (countries.has(code)) throw new Error("Ambiguous delivery country")
       countries.set(code, market)
     }
   }))
@@ -49,11 +53,13 @@ export async function middleware(request: NextRequest) {
 
   let countries: CountryMap
   const segment = pathname.split("/")[1]
+  const unavailable = () => new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, no-store" } })
+  if (!acceptsMarketRequest(TARGET, request.nextUrl.hostname, segment)) return unavailable()
   try {
     countries = await getCountries()
     const code = segment.toLowerCase()
     // Discover newly activated markets without amplifying requests for unknown codes.
-    if (/^[a-z]{2}$/.test(code) && !countries.has(code) && lastMissingCountryCheck < Date.now() - 5000) {
+    if (!TARGET && /^[a-z]{2}$/.test(code) && !countries.has(code) && lastMissingCountryCheck < Date.now() - 5000) {
       lastMissingCountryCheck = Date.now()
       countries = await getCountries(true)
     }
@@ -65,7 +71,7 @@ export async function middleware(request: NextRequest) {
   }
   // Keep the provider's recovery fragment in the browser. The redirect
   // has a fixed same-origin destination and only applies to a configured DE market.
-  if (request.method === "GET" && pathname === "/ng/reset-password" &&
+  if (!TARGET && request.method === "GET" && pathname === "/ng/reset-password" &&
       countries.has("de") && request.cookies.get("_areve_recovery_market")?.value === "de") {
     const target = request.nextUrl.clone()
     target.pathname = "/de/reset-password"
@@ -75,6 +81,7 @@ export async function middleware(request: NextRequest) {
     response.headers.set("Referrer-Policy", "no-referrer")
     return response
   }
+  if (/^[a-z]{2}$/i.test(segment) && !countries.has(segment.toLowerCase())) return unavailable()
   const geoCountry = request.headers.get("x-vercel-ip-country")?.toLowerCase()
   const country = countries.has(segment.toLowerCase()) ? segment.toLowerCase()
     : geoCountry && countries.has(geoCountry) ? geoCountry
@@ -82,6 +89,7 @@ export async function middleware(request: NextRequest) {
   const hasCountry = segment === country
   const url = request.nextUrl.clone()
   if (!hasCountry) {
+    if (!["GET", "HEAD"].includes(request.method)) return unavailable()
     url.pathname = countries.has(segment.toLowerCase())
       ? pathname.replace(`/${segment}`, `/${country}`)
       : `/${country}${pathname === "/" ? "" : pathname}`
@@ -96,6 +104,7 @@ export async function middleware(request: NextRequest) {
     headers.set("x-areve-public-key", market.key)
   }
   const response = hasCountry ? NextResponse.next({ request: { headers } }) : NextResponse.redirect(url, 307)
+  if (!hasCountry) response.headers.set("Cache-Control", "private, no-store")
   if (!request.cookies.has("_medusa_cache_id")) {
     response.cookies.set("_medusa_cache_id", crypto.randomUUID(), {
       maxAge: 86400, path: "/", httpOnly: true, sameSite: "lax", secure: secureCookies(),
