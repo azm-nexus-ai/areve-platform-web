@@ -9,6 +9,8 @@ const BACKEND_URL = process.env.MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 const TARGET = storefrontTarget()
 const DEFAULT_REGION = TARGET?.country ?? (process.env.NEXT_PUBLIC_DEFAULT_REGION || "ng")
+// The staging API can take six seconds to start, before the first database read.
+const REGION_TIMEOUT_MS = process.env.AREVE_ENVIRONMENT === "staging" ? 10_000 : 5_000
 type CountryMap = Map<string, { key: string; channel: string } | null>
 let cachedCountries: CountryMap = new Map()
 let updatedAt = 0
@@ -27,7 +29,7 @@ async function fetchCountries() {
   const response = await fetch(`${BACKEND_URL}/store/regions`, {
     headers: { "x-publishable-api-key": PUBLISHABLE_API_KEY },
     cache: "no-store",
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(REGION_TIMEOUT_MS),
   })
   if (!response.ok) throw new Error("Regions unavailable")
   const { regions } = await response.json() as { regions: HttpTypes.StoreRegion[] }

@@ -31,7 +31,9 @@ npm test && npm run lint && npm run typecheck
 npm run build && npm run test:storefront
 ```
 
-The smoke test launches Next on loopback with isolated test data per market. It checks catalogue rendering, region, language, bad routes, payment returns, cart IDs and login cookies. To exercise a separate build, set the three overrides below before the last command, replacing `de` with `ng` for the other target.
+The smoke test launches Next on loopback with isolated test data per market. It checks catalogue rendering, region, language, bad routes, payment returns, cart IDs and login cookies. It also checks the offline response and recovery when the first successful region lookup takes 6.1 seconds. Staging allows ten seconds for this lookup. Other environments retain the five-second timeout. There is no background warm-up or automatic payment retry.
+
+To exercise a separate build, set the overrides below before the build and smoke test, replacing `de` with `ng` for the other target.
 
 ```sh
 export AREVE_MARKET=de AREVE_SALES_CHANNEL_ID=sc_market_de

@@ -41,6 +41,7 @@ async function check(country) {
   const bad = []
   const queries = []
   let outage = false
+  let coldStart = false
   const api = createServer((req, res) => {
     const { pathname, searchParams } = new URL(req.url, "http://127.0.0.1")
     if (outage && pathname === "/store/regions") {
@@ -61,7 +62,14 @@ async function check(country) {
     if (pathname === "/store/products" && searchParams.has("region_id")) {
       queries.push([searchParams.get("region_id"), req.headers["x-medusa-locale"]])
     }
-    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(record))
+    const respond = () => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(record))
+    if (coldStart && pathname === "/store/regions") {
+      // Reproduce the measured six-second staging startup without waking a hosted service.
+      coldStart = false
+      setTimeout(respond, 6100)
+    } else {
+      respond()
+    }
   })
   let child
   try {
@@ -95,8 +103,10 @@ async function check(country) {
     assert.ok(warning.includes(country === "de" ? "nicht erneut" : "do not pay again"))
     assert.ok(!warning.includes("fixture-reference"))
     outage = false
+    coldStart = true
     const root = await get("/", { headers: spoof })
-    assert.equal(root.status, 307, country + " root redirect")
+    assert.equal(coldStart, false)
+    assert.equal(root.status, 307, country + " root redirect after a cold start")
     assert.equal(new URL(root.headers.get("location"), base).pathname, "/" + country)
     for (const [path, method] of [["/" + other + "/store", "GET"], ["/" + other + "/cart", "POST"],
       ["/cart", "POST"], ["/" + country + "/checkout/" + (country === "ng" ? "stripe" : "paystack") + "/callback", "GET"]]) {
