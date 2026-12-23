@@ -38,6 +38,14 @@ export AREVE_MARKET=de AREVE_SALES_CHANNEL_ID=sc_market_de
 export NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_ci_local_de NEXT_PUBLIC_DEFAULT_REGION=de
 ```
 
+## Check both hosted markets after a staging restart
+
+Run `npm run verify:markets` on demand from a trusted environment with the combined preview's settings. Set `AREVE_ENVIRONMENT=staging`, `AREVE_MARKET=combined`, the HTTPS `MEDUSA_BACKEND_URL` and the Nigerian `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`. The command discovers the separate German key through the preview region. It uses no database password, admin token or payment credentials. Never paste secrets into shell history or CI logs.
+
+The default fixture is `sample-reed-diffuser`. Override `AREVE_TEST_PRODUCT_HANDLE` with an in-stock product sold in both markets to check a different assortment. The command checks readiness, region and channel separation, checkout availability, prices, stock, delivery coverage in both directions and the configured providers. A paused market fails the check. It uses GET requests only. Avoid scheduled polling on the free tier.
+
+Follow up in the protected preview by opening the home, catalogue, product and cart pages for both paths. Confirm the shipping quote and grand total for a fictional address in each market. Verify the other channel cannot read the cart or its shipping rates. Complete a separate sandbox order and refund before release. This check does not exercise a payment or a webhook.
+
 ## Release and rollback
 
 1. Keep test credentials and `AREVE_ENVIRONMENT=staging` for review. Check the API supports scoped orders, the market configuration endpoint and channel-specific payment controls. Verify the market's prices, warehouse, delivery rules, contacts and seller policies. Check the trusted recovery origin and payment return URLs.

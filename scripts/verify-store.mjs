@@ -2,8 +2,7 @@ import { acceptsRegion, storefrontTarget } from "../storefront-target.js"
 import { pathToFileURL } from "node:url"
 
 // Run in a trusted release environment. Never print keys, response bodies or URLs.
-export async function verifyStore(env, request = fetch) {
-  const target = storefrontTarget(env)
+export function storeReader(env, request = fetch) {
   let origin
   try { origin = new URL(env.MEDUSA_BACKEND_URL) } catch { throw Error("Set MEDUSA_BACKEND_URL") }
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname)
@@ -13,19 +12,27 @@ export async function verifyStore(env, request = fetch) {
   }
   const key = env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
   if (!/^pk_[A-Za-z0-9_-]{5,160}$/.test(key ?? "")) throw Error("Set the Medusa publishable key for this API")
-  const read = async (path, field) => {
+  return async (path, field) => {
+    const ready = path === "/ready"
     let response
     try {
-      response = await request(new URL("/store/" + path, origin), {
-        headers: { "x-publishable-api-key": key }, redirect: "error", signal: AbortSignal.timeout(10000),
+      response = await request(new URL(ready ? path : "/store/" + path, origin), {
+        headers: ready ? {} : { "x-publishable-api-key": key },
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(ready ? 30000 : 10000),
       })
     } catch { throw Error("Cannot reach the configured store API") }
+    if (!response.ok && ready) throw Error(`Readiness returned HTTP ${response.status}`)
     if (!response.ok) throw Error(`Store ${field} returned HTTP ${response.status}. Verify API origin and publishable key together.`)
     const body = await response.json().catch(() => null)
-    if (field === "config") return body?.config
+    if (["config", "coverage", "ready"].includes(field)) return body?.[field]
     if (!Array.isArray(body?.[field])) throw Error(`Unexpected store ${field} response`)
     return body[field]
   }
+}
+
+export async function verifyStore(env, request = fetch) {
+  const target = storefrontTarget(env)
+  const read = storeReader(env, request)
   const regions = await read("regions", "regions")
   if (!regions.length) throw Error("The store has no configured regions")
   if (target) {

@@ -10,6 +10,7 @@
     "build": "next build",
     "test:storefront": "node scripts/test-storefront.mjs",
     "verify:store": "node scripts/verify-store.mjs",
+    "verify:markets": "node scripts/verify-markets.mjs",
     "build:release": "npm run verify:store && next build",
     "typecheck": "tsc --noEmit",
     "start": "next start -p 8000",
