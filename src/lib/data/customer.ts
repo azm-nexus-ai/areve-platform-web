@@ -1,5 +1,6 @@
 "use server"
 
+import { market } from "@lib/market"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
@@ -65,7 +66,7 @@ export async function updateCustomerName(_previous: unknown, form: FormData) {
     await updateCustomer({ first_name: String(form.get("first_name") ?? ""), last_name: String(form.get("last_name") ?? "") })
     return { success: true, error: null }
   } catch {
-    return { success: false, error: "Unable to update your name. Please try again." }
+    return { success: false, error: (await market()).t("Unable to update your name. Please try again.", "Dein Name konnte nicht geändert werden. Versuche es erneut.") }
   }
 }
 
@@ -74,7 +75,7 @@ export async function updateCustomerPhone(_previous: unknown, form: FormData) {
     await updateCustomer({ phone: String(form.get("phone") ?? "") })
     return { success: true, error: null }
   } catch {
-    return { success: false, error: "Unable to update your phone number. Please try again." }
+    return { success: false, error: (await market()).t("Unable to update your phone number. Please try again.", "Deine Telefonnummer konnte nicht geändert werden. Versuche es erneut.") }
   }
 }
 
@@ -124,7 +125,7 @@ export async function signup(_currentState: unknown, formData: FormData) {
     return null
   } catch {
     await removeAuthToken()
-    return "Unable to create your account. If you already registered, sign in or reset your password."
+    return (await market()).t("Unable to create your account. If you already registered, sign in or reset your password.", "Das Konto konnte nicht erstellt werden. Falls du schon ein Konto hast, melde dich an oder setze dein Passwort zurück.")
   }
 }
 
@@ -140,17 +141,18 @@ export async function login(_currentState: unknown, formData: FormData) {
         await revalidateCustomerViews()
       })
   } catch {
-    return "Unable to sign in. Check your email and password and try again."
+    return (await market()).t("Unable to sign in. Check your email and password and try again.", "Anmeldung fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort und versuche es erneut.")
   }
 
   try {
     await transferCart()
   } catch {
-    return "You are signed in, but your cart could not be restored. Please refresh your cart."
+    return (await market()).t("You are signed in, but your cart could not be restored. Please refresh your cart.", "Du bist angemeldet. Dein Warenkorb konnte nicht wiederhergestellt werden. Lade ihn erneut.")
   }
 }
 
-export async function signout(countryCode: string) {
+export async function signout(_countryCode: string) {
+  const { country } = await market()
   try {
     await sdk.auth.logout()
   } catch {
@@ -166,7 +168,7 @@ export async function signout(countryCode: string) {
   const cartCacheTag = await getCacheTag("carts")
   revalidateTag(cartCacheTag)
 
-  redirect(`/${/^[a-z]{2}$/.test(countryCode) ? countryCode : "ng"}/account`)
+  redirect(`/${country}/account`)
 }
 
 export async function transferCart() {
@@ -216,8 +218,8 @@ export const addCustomerAddress = async (
       await revalidateCustomerViews()
       return { ...currentState, success: true, error: null }
     })
-    .catch((err) => {
-      return { ...currentState, success: false, error: "Unable to save this address. Check the details and try again." }
+    .catch(async () => {
+      return { ...currentState, success: false, error: (await market()).t("Unable to save this address. Check the details and try again.", "Die Adresse konnte nicht gespeichert werden. Prüfe deine Angaben und versuche es erneut.") }
     })
 }
 
@@ -234,8 +236,8 @@ export const deleteCustomerAddress = async (
       await revalidateCustomerViews()
       return { success: true, error: null }
     })
-    .catch((err) => {
-      return { success: false, error: "Unable to remove this address. Please try again." }
+    .catch(async () => {
+      return { success: false, error: (await market()).t("Unable to remove this address. Please try again.", "Die Adresse konnte nicht entfernt werden. Versuche es erneut.") }
     })
 }
 
@@ -247,7 +249,7 @@ export const updateCustomerAddress = async (
     (currentState.addressId as string) || (formData.get("addressId") as string)
 
   if (!addressId) {
-    return { success: false, error: "Address ID is required" }
+    return { success: false, error: (await market()).t("Address ID is required", "Bitte wähle eine Adresse aus.") }
   }
 
   const address = {
@@ -278,7 +280,7 @@ export const updateCustomerAddress = async (
       await revalidateCustomerViews()
       return { success: true, error: null }
     })
-    .catch((err) => {
-      return { success: false, error: "Unable to save this address. Check the details and try again." }
+    .catch(async () => {
+      return { success: false, error: (await market()).t("Unable to save this address. Check the details and try again.", "Die Adresse konnte nicht gespeichert werden. Prüfe deine Angaben und versuche es erneut.") }
     })
 }

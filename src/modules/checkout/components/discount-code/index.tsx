@@ -1,5 +1,6 @@
 "use client"
 
+import { Copy } from "@lib/language"
 import { Badge, Heading, Input, Label, Text } from "@medusajs/ui"
 import React from "react"
 
@@ -66,7 +67,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
               className="txt-medium text-blue-800 hover:text-blue-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               data-testid="add-discount-button"
             >
-              Add Promotion Code(s)
+              <Copy en="Add Promotion Code(s)" de="Gutscheincode hinzufügen" />
             </button>
 
             {/* <Tooltip content="You can add multiple promotion codes">
@@ -90,7 +91,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
                   variant="secondary"
                   data-testid="discount-apply-button"
                 >
-                  Apply
+                  <Copy en="Apply" de="Einlösen" />
                 </SubmitButton>
               </div>
 
@@ -106,7 +107,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
           <div className="w-full flex items-center">
             <div className="flex flex-col w-full">
               <Heading className="txt-medium mb-2">
-                Promotion(s) applied:
+                <Copy en="Promotion(s) applied:" de="Eingelöste Gutscheine" />
               </Heading>
 
               {promotions.map((promotion) => {

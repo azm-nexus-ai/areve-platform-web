@@ -1,0 +1,19 @@
+.preview { margin-top:24px; min-width:0; color:#252522; }
+.heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:16px 0; border-top:1px solid #d8c8b0; font-size:9px; line-height:1.6; letter-spacing:.12em; text-transform:uppercase; color:#604a3a; }
+.stage { padding:18px 16px 26px; perspective:1100px; background:radial-gradient(ellipse at 50% 25%,#f2ede3,#e5dccd); }
+.card { display:grid; width:min(100%,360px); margin:auto; transform-style:preserve-3d; transform:rotateX(5deg) rotateY(-7deg); transition:transform 650ms cubic-bezier(.2,.65,.25,1); }
+.card[data-reverse=true] { transform:rotateX(5deg) rotateY(173deg); }
+.face { grid-area:1/1; display:flex; min-height:230px; min-width:0; flex-direction:column; align-items:center; justify-content:center; padding:24px; backface-visibility:hidden; border:1px solid #d8c8b0; box-shadow:3px 4px 0 #d8c8b0,8px 14px 20px #2525221a; }
+.front { background:#f2ede3; transform:translateZ(1px); }
+.message { width:100%; margin:20px 0; max-height:180px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; text-align:center; font:18px/1.65 var(--font-serif),serif; }
+.signature { margin-top:auto; font-size:8px; letter-spacing:.15em; text-transform:uppercase; color:#604a3a; }
+.back { position:relative; gap:24px; background:#35453b; color:#f2ede3; transform:rotateY(180deg) translateZ(1px); }
+.back::before { content:""; position:absolute; inset:0; background:url('/brand/pattern-arch.svg') center/65px 52px; opacity:.12; }
+.back img,.back span { position:relative; }
+.back span { font-size:9px; line-height:1.5; letter-spacing:.05em; text-align:center; }
+.caption { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; font-size:11px; color:#604a3a; }
+.note { display:block; margin-top:3px; font-size:10px; }
+.turn { display:inline-flex; min-height:44px; align-items:center; gap:12px; padding:8px 0 8px 10px; color:#252522; font-size:10px; letter-spacing:.06em; text-transform:uppercase; }
+.turn span { font-size:23px; }
+@media(prefers-reduced-motion:reduce) { .card { transition:none; } }
+@supports not (transform-style:preserve-3d) { .card,.card[data-reverse=true],.face { transform:none; }.back { display:none; }.card[data-reverse=true] .front { display:none; }.card[data-reverse=true] .back { display:flex; } }

@@ -1,4 +1,4 @@
-import { HttpTypes } from "@medusajs/types"
+import type { HttpTypes } from "@medusajs/types"
 import { getPercentageDiff } from "./get-percentage-diff"
 import { convertToLocale } from "./money"
 
@@ -19,7 +19,7 @@ export const getPricesForVariant = (variant: any) => {
       currency_code: variant.calculated_price.currency_code,
     }),
     currency_code: variant.calculated_price.currency_code,
-    price_type: variant.calculated_price.calculated_price.price_list_type,
+    price_type: variant.calculated_price.calculated_price?.price_list_type,
     percentage_diff: getPercentageDiff(
       variant.calculated_price.original_amount,
       variant.calculated_price.calculated_amount
@@ -44,7 +44,7 @@ export function getProductPrice({
     }
 
     const cheapestVariant: any = product.variants
-      .filter((v: any) => !!v.calculated_price)
+      .filter((v: any) => v.calculated_price?.calculated_amount > 0)
       .sort((a: any, b: any) => {
         return (
           a.calculated_price.calculated_amount -
@@ -71,9 +71,17 @@ export function getProductPrice({
     return getPricesForVariant(variant)
   }
 
+  const lowest = cheapestPrice()
+  const showStartingPrice = !variantId && !!lowest && !!product.variants?.some(variant => {
+    const price = variant.calculated_price
+    return price?.currency_code === lowest.currency_code &&
+      (price?.calculated_amount ?? 0) > lowest.calculated_price_number
+  })
+
   return {
     product,
-    cheapestPrice: cheapestPrice(),
+    cheapestPrice: lowest,
+    showStartingPrice,
     variantPrice: variantPrice(),
   }
 }

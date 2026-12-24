@@ -1,5 +1,6 @@
 "use client"
 
+import { Copy } from "@lib/language"
 import { setAddresses } from "@lib/data/cart"
 import compareAddresses from "@lib/util/compare-addresses"
 import { CheckCircleSolid } from "@medusajs/icons"
@@ -49,7 +50,7 @@ const Addresses = ({
           level="h2"
           className="flex flex-row font-serif text-3xl gap-x-2 items-baseline"
         >
-          Delivery address
+          <Copy en="Delivery address" de="Lieferadresse" />
           {!isOpen && <CheckCircleSolid />}
         </Heading>
         {!isOpen && cart?.shipping_address && (
@@ -59,13 +60,13 @@ const Addresses = ({
               className="text-areve-walnut hover:text-areve-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               data-testid="edit-address-button"
             >
-              Edit
+              <Copy en="Edit" de="Ändern" />
             </button>
           </Text>
         )}
       </div>
       {isOpen ? (
-        <form action={formAction}>
+        <form action={formAction} className="max-[1023px]:[&_input]:text-base max-[1023px]:[&_select]:text-base">
           <div className="pb-8">
             <ShippingAddress
               customer={customer}
@@ -81,14 +82,14 @@ const Addresses = ({
                   level="h2"
                   className="text-3xl-regular gap-x-4 pb-6 pt-8"
                 >
-                  Billing address
+                  <Copy en="Billing address" de="Rechnungsadresse" />
                 </Heading>
 
                 <BillingAddress cart={cart} />
               </div>
             )}
             <SubmitButton className="mt-6" data-testid="submit-address-button" disabled={!coverage}>
-              Continue to delivery
+              <Copy en="Continue to delivery" de="Weiter zum Versand" />
             </SubmitButton>
             <ErrorMessage error={message} data-testid="address-error-message" />
           </div>
@@ -104,7 +105,7 @@ const Addresses = ({
                     data-testid="shipping-address-summary"
                   >
                     <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                      Shipping Address
+                      <Copy en="Shipping Address" de="Lieferadresse" />
                     </Text>
                     <Text className="txt-medium text-ui-fg-subtle">
                       {cart.shipping_address.first_name}{" "}
@@ -115,8 +116,7 @@ const Addresses = ({
                       {cart.shipping_address.address_2}
                     </Text>
                     <Text className="txt-medium text-ui-fg-subtle">
-                      {cart.shipping_address.postal_code},{" "}
-                      {cart.shipping_address.city}
+                      {[cart.shipping_address.postal_code, cart.shipping_address.city].filter(Boolean).join(", ")}
                     </Text>
                     <Text className="txt-medium text-ui-fg-subtle">
                       {cart.shipping_address.country_code?.toUpperCase()}
@@ -128,7 +128,7 @@ const Addresses = ({
                     data-testid="shipping-contact-summary"
                   >
                     <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                      Contact
+                      <Copy en="Contact" de="Kontakt" />
                     </Text>
                     <Text className="txt-medium text-ui-fg-subtle">
                       {cart.shipping_address.phone}
@@ -143,12 +143,12 @@ const Addresses = ({
                     data-testid="billing-address-summary"
                   >
                     <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                      Billing Address
+                      <Copy en="Billing Address" de="Rechnungsadresse" />
                     </Text>
 
                     {sameAsBilling ? (
                       <Text className="txt-medium text-ui-fg-subtle">
-                        Billing and delivery address are the same.
+                        <Copy en="Billing and delivery address are the same." de="Rechnungs- und Lieferadresse sind identisch." />
                       </Text>
                     ) : (
                       <>
@@ -161,8 +161,7 @@ const Addresses = ({
                           {cart.billing_address?.address_2}
                         </Text>
                         <Text className="txt-medium text-ui-fg-subtle">
-                          {cart.billing_address?.postal_code},{" "}
-                          {cart.billing_address?.city}
+                          {[cart.billing_address?.postal_code, cart.billing_address?.city].filter(Boolean).join(", ")}
                         </Text>
                         <Text className="txt-medium text-ui-fg-subtle">
                           {cart.billing_address?.country_code?.toUpperCase()}
