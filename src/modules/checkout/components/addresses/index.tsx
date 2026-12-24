@@ -66,7 +66,7 @@ const Addresses = ({
         )}
       </div>
       {isOpen ? (
-        <form action={formAction}>
+        <form action={formAction} className="max-[1023px]:[&_input]:text-base max-[1023px]:[&_select]:text-base">
           <div className="pb-8">
             <ShippingAddress
               customer={customer}

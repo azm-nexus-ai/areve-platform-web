@@ -42,7 +42,7 @@ test("gift card previews edits, flips by keyboard and persists the saved note", 
   await message.fill(note)
   await expect(preview.getByTestId("gift-note-card")).toContainText(note)
   await expect(preview.getByRole("status")).toContainText("Unsaved message")
-  const flip = preview.getByRole("button", { name: "Turn gift card over" })
+  const flip = preview.getByRole("button", { name: "Turn the card", exact: true })
   await flip.focus()
   await page.keyboard.press("Enter")
   await expect(flip).toHaveAttribute("aria-pressed", "true")

@@ -13,19 +13,22 @@ test("navigation targets do not overlap and content stays aligned from phone to 
       const geometry = await page.evaluate(() => {
         const logo = document.querySelector<HTMLElement>('[data-testid="nav-store-link"]')!
         const left = logo.previousElementSibling!
-        const menu = left.querySelector("button")!.getBoundingClientRect()
-        const search = left.lastElementChild!.getBoundingClientRect()
+        const menu = left.querySelector('[data-testid="nav-menu-button"]')!.getBoundingClientRect()
+        // Headless UI may append a hidden placeholder until hydration finishes.
+        const search = left.querySelector('button[aria-label="Search"], button[aria-label="Suche"]')!.getBoundingClientRect()
         const cart = document.querySelector('[data-testid="nav-cart-link"]')!.getBoundingClientRect()
         const mark = logo.getBoundingClientRect()
         const title = document.querySelector("main h1")!.getBoundingClientRect()
         return {
           overlap: menu.right > search.left || search.right > mark.left || mark.right > cart.left,
+          smallestTarget: Math.min(...[menu, search, mark, cart].flatMap(rect => [rect.width, rect.height])),
           center: Math.abs((mark.left + mark.right) / 2 - document.documentElement.clientWidth / 2),
           gutter: Math.abs(title.left - menu.left),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }
       })
       expect(geometry, country + " at " + width).toMatchObject({ overlap: false, overflow: 0 })
+      expect(geometry.smallestTarget, "navigation touch targets at " + width).toBeGreaterThanOrEqual(44)
       expect(geometry.gutter, "matching edges at " + width).toBeLessThan(1)
       expect(geometry.center, "centred logo at " + width).toBeLessThan(1)
     }
@@ -147,6 +150,11 @@ test("German basket reflows at 320px with accessible cart controls", async ({ pa
   await expect(page.getByText("Hinzugefügt", { exact: true })).toBeVisible()
   await page.goto("/de/cart")
   await expect(page.getByRole("heading", { name: "Dein Warenkorb" })).toBeVisible()
+  const card = page.getByRole("figure", { name: "Vorschau der Grußkarte" })
+  await expect(card.getByRole("status")).toContainText("Keine Nachricht hinzugefügt")
+  const flip = card.getByRole("button", { name: "Karte wenden", exact: true })
+  await flip.click()
+  await expect(flip).toHaveAttribute("aria-pressed", "true")
   const quantity = page.getByRole("combobox", { name: "Menge für Arc Serving Bowl" })
   const remove = page.getByRole("button", { name: "Arc Serving Bowl aus dem Warenkorb entfernen" })
   for (const width of [320, 375, 768, 1024, 1440]) {

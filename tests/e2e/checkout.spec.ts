@@ -1,6 +1,18 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
+test.describe("cart before hydration", () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 680 } })
+
+  test("the streamed cart has a readable heading and no empty table headers", async ({ page }) => {
+    await page.goto("/ng/cart")
+    const main = page.getByRole("main")
+    await expect(main.getByRole("heading", { name: "Your cart", level: 1 })).toBeVisible()
+    await expect(page.getByRole("columnheader", { name: "", exact: true })).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  })
+})
+
 async function addFixtureProduct(page: Page) {
   await page.goto("/ng/products/sample-gift-box")
   const add = page.getByTestId("add-product-button").first()
@@ -41,6 +53,14 @@ test("product → cart → gift message → address → flat-fee delivery", asyn
   await page.getByTestId("shipping-country-select").selectOption("ng")
   await page.getByTestId("shipping-province-input").selectOption("Lagos")
   await page.getByTestId("shipping-area-input").selectOption("Ikeja")
+  if ((page.viewportSize()?.width ?? 1024) < 1024) {
+    // Keep address fields readable without Safari zooming in as focus moves.
+    const fields = page.locator('form [data-testid^="shipping-"]:is(input, select):visible')
+    await expect(fields.first()).toBeVisible()
+    expect(await fields.evaluateAll(nodes => nodes.filter(node =>
+      parseFloat(getComputedStyle(node).fontSize) < 16
+    ).map(node => node.getAttribute("data-testid")))).toEqual([])
+  }
   await page.getByTestId("submit-address-button").click()
   await expect(page).toHaveURL(/step=delivery/)
   const mainland = page.getByRole("radio").filter({ hasText: "Lagos Mainland" })
