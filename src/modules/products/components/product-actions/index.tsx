@@ -8,7 +8,7 @@ import { Button } from "@medusajs/ui"
 import Divider from "@modules/common/components/divider"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { useParams, usePathname, useSearchParams } from "next/navigation"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import ProductPrice from "../product-price"
 import MobileActions from "./mobile-actions"
 import { useRouter } from "next/navigation"
@@ -44,7 +44,7 @@ export default function ProductActions({
     return initial ? optionsAsKeymap(initial.options) ?? {} : {}
   })
   const [soldOut, setSoldOut] = useState<string[]>([])
-  const [isAdding, setIsAdding] = useState(false)
+  const [isAdding, startAdding] = useTransition()
   const [addError, setAddError] = useState<string | null>(null)
   const countryCode = useParams().countryCode as string
 
@@ -132,28 +132,50 @@ export default function ProductActions({
   const actionsRef = useRef<HTMLDivElement>(null)
 
   const inView = useIntersection(actionsRef, "0px")
+  const pendingAdd = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // add the selected variant to the cart
-  const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
-
-    setAddError(null)
-    setIsAdding(true)
-    try {
-      const response = await addToCart({ productId: product.id, variantId: selectedVariant.id, quantity: 1, countryCode })
-      if (response.status === "sold-out") {
-        setSoldOut(ids => [...ids, selectedVariant.id])
-        setAddError(t("Could not add this item. It just sold out.", "Dieser Artikel ist gerade ausverkauft."))
-      } else if (response.status !== "added") {
-        setAddError(t("Could not add this item. Check the quantity in your cart.", "Bitte prüfe die Menge in deinem Warenkorb."))
-        router.refresh()
-      }
-    } catch {
-      setAddError(t("Could not add this item to your cart. Please try again.", "Dieser Artikel konnte nicht hinzugefügt werden. Bitte versuche es erneut."))
-      router.refresh()
-    } finally {
-      setIsAdding(false)
+  useEffect(() => {
+    return () => {
+      if (pendingAdd.current !== null) clearTimeout(pendingAdd.current)
+      pendingAdd.current = null
     }
+  }, [isAdding])
+
+  const handleAddToCart = () => {
+    if (!selectedVariant?.id || isAdding) return
+    setAddError(null)
+    const productUrl = window.location.href
+    // Keep the button pending until React commits the updated basket sent by
+    // the action. An extra refresh can interrupt navigation to the basket.
+    startAdding(async () => {
+      try {
+        const response = await addToCart({ productId: product.id, variantId: selectedVariant.id, quantity: 1, countryCode })
+        if (response.status === "added") {
+          // A completed action can leave a stalled streamed render in Chromium.
+          // Recover with a single page GET only on this same product, never
+          // by resubmitting the write or navigating away from a later step.
+          if (actionsRef.current) {
+            pendingAdd.current = setTimeout(() => {
+              if (actionsRef.current && window.location.href === productUrl &&
+                  !document.querySelector('[role="dialog"]') &&
+                  !document.activeElement?.matches("input, textarea, select, [contenteditable]")) {
+                window.location.replace(productUrl)
+              }
+            }, 4000)
+          }
+          return
+        }
+        if (response.status === "sold-out") {
+          setSoldOut(ids => [...ids, selectedVariant.id])
+          setAddError(t("Could not add this item. It just sold out.", "Dieser Artikel ist gerade ausverkauft."))
+          return
+        }
+        setAddError(t("Could not add this item. Check the quantity in your cart.", "Bitte prüfe die Menge in deinem Warenkorb."))
+      } catch {
+        setAddError(t("Could not add this item to your cart. Please try again.", "Dieser Artikel konnte nicht hinzugefügt werden. Bitte versuche es erneut."))
+      }
+      router.refresh()
+    })
   }
 
   return (

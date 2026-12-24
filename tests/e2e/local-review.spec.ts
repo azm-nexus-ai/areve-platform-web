@@ -19,7 +19,8 @@ async function order(page: Page, email: string, fromShop = false) {
   if (fromShop) {
     await page.goto("/ng")
     await page.locator('main a[href="/ng/store"]').first().click()
-    await page.locator('main a[href="/ng/products/sample-reed-diffuser"]').first().click()
+    await expect(page).toHaveURL(/\/ng\/store$/)
+    await page.getByTestId("products-list").locator('a[href="/ng/products/sample-reed-diffuser"]').first().click()
     await page.getByTestId("option-button").filter({ hasText: "Oud & Amber" }).first().click()
   } else {
     await page.goto("/ng/products/review-arc-bowl")
@@ -47,6 +48,12 @@ async function order(page: Page, email: string, fromShop = false) {
   await page.getByTestId("shipping-country-select").selectOption("ng")
   await page.getByTestId("shipping-province-input").selectOption("Lagos")
   await page.getByTestId("shipping-area-input").selectOption("Ikeja")
+  // Reconfirming the current country and state must preserve the quote address.
+  await page.getByTestId("shipping-country-select").selectOption("ng")
+  await expect(page.getByTestId("shipping-province-input")).toHaveValue("Lagos")
+  await page.getByTestId("shipping-province-input").selectOption("Lagos")
+  await expect(page.getByTestId("shipping-area-input")).toHaveValue("Ikeja")
+  await expect(page.getByTestId("shipping-postal-code-input")).toHaveValue("100001")
   await page.getByTestId("submit-address-button").click()
   await expect(page).toHaveURL(/step=delivery/)
   await page.getByRole("radio").filter({ hasText: "Lagos Mainland" }).click()

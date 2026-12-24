@@ -88,11 +88,17 @@ const ShippingAddress = ({
       HTMLInputElement | HTMLSelectElement
     >
   ) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-      ...(e.target.name === "shipping_address.province" ? { "shipping_address.address_2": "" } : {}),
-      ...(e.target.name === "shipping_address.country_code" ? { "shipping_address.province": "", "shipping_address.address_2": "", "shipping_address.postal_code": "" } : {}),
+    const { name, value } = e.target
+    setFormData(previous => {
+      // Autofill and native pickers can confirm the current country or state
+      // again. Only an actual change invalidates the dependent delivery fields.
+      if (previous[name] === value) return previous
+      return {
+        ...previous,
+        [name]: value,
+        ...(name === "shipping_address.province" ? { "shipping_address.address_2": "" } : {}),
+        ...(name === "shipping_address.country_code" ? { "shipping_address.province": "", "shipping_address.address_2": "", "shipping_address.postal_code": "" } : {}),
+      }
     })
   }
 
