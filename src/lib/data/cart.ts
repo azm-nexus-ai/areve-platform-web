@@ -248,32 +248,27 @@ export async function setShippingMethod({
 }
 
 export async function initiatePaymentSession(
-  cart: HttpTypes.StoreCart,
-  data: HttpTypes.StoreInitializePaymentSession
+  cart: Pick<HttpTypes.StoreCart, "id">,
+  data: Pick<HttpTypes.StoreInitializePaymentSession, "provider_id">
 ) {
-  const headers = {
-    ...(await getAuthHeaders()),
-  }
-
-  const current = await retrieveCart(cart.id)
-  const { country } = await market()
-  const config = await getAreveConfig()
+  if (!cart?.id) throw new Error("Your cart has changed.")
+  // Keep the mobile request small. Resolve the cart and payer from the
+  // market-bound session, including after a customer edits their address.
+  const [current, { country }, config, headers] = await Promise.all([
+    retrieveCart(cart.id), market(), getAreveConfig(), getAuthHeaders(),
+  ])
   const provider = localReviewEnabled() ? "pp_system_default"
     : country === "de" ? "pp_stripe_stripe" : "pp_paystack_paystack"
   if (!current || !config.checkout_available || data.provider_id !== provider) {
     throw new Error("Payment unavailable for this market.")
   }
-  return sdk.store.payment
+  await sdk.store.payment
     .initiatePaymentSession(current, {
       provider_id: provider,
       ...(provider === "pp_paystack_paystack" ? { data: { email: current.email } } : {}),
     }, {}, headers)
-    .then(async (resp) => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-      return resp
-    })
     .catch(medusaError)
+  revalidateTag(await getCacheTag("carts"))
 }
 
 export async function applyPromotions(codes: string[]) {

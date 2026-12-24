@@ -77,13 +77,7 @@ const Payment = ({
         activeSession?.provider_id === selectedPaymentMethod
 
       if (!checkActiveSession) {
-        await initiatePaymentSession(cart, {
-          provider_id: selectedPaymentMethod,
-          // Paystack needs the customer's email to start a transaction.
-          ...(isPaystack(selectedPaymentMethod)
-            ? { data: { email: cart.email } }
-            : {}),
-        })
+        await initiatePaymentSession({ id: cart.id }, { provider_id: selectedPaymentMethod })
       }
 
       {

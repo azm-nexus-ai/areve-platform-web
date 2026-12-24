@@ -15,14 +15,23 @@ async function register(page: Page, email: string, password: string) {
   await expect(page.getByTestId("account-page")).toContainText("Ada")
 }
 
-async function order(page: Page, email: string) {
-  await page.goto("/ng/products/review-arc-bowl")
+async function order(page: Page, email: string, fromShop = false) {
+  if (fromShop) {
+    await page.goto("/ng")
+    await page.locator('main a[href="/ng/store"]').first().click()
+    await page.locator('main a[href="/ng/products/sample-reed-diffuser"]').first().click()
+    await page.getByTestId("option-button").filter({ hasText: "Oud & Amber" }).first().click()
+  } else {
+    await page.goto("/ng/products/review-arc-bowl")
+  }
   const add = page.getByTestId("add-product-button").first()
   await expect(add).toBeEnabled()
   await add.click()
   await expect.poll(async () => (await page.context().cookies()).some(c => c.name === "_medusa_cart_id" && c.value)).toBe(true)
   await expect(add).toBeEnabled()
-  await page.goto("/ng/cart")
+  await expect(page.getByTestId("nav-cart-link")).toContainText("1")
+  await page.getByTestId("nav-cart-link").click()
+  await page.getByTestId("go-to-cart-button").click()
   await page.getByLabel("Your message", { exact: true }).fill("A little warmth for your new home.")
   await page.getByRole("button", { name: "Save message", exact: true }).click()
   await expect(page.getByRole("status").filter({ hasText: "Gift message saved." })).toBeVisible()
@@ -44,8 +53,15 @@ async function order(page: Page, email: string) {
   await page.getByTestId("submit-delivery-option-button").click()
   await expect(page).toHaveURL(/step=payment/)
   await page.getByRole("radio", { name: "Simulated payment — review only" }).click()
+  const initialization = page.waitForRequest(request => request.method() === "POST" &&
+    !!request.postData()?.includes("pp_system_default"))
   await page.getByTestId("submit-payment-button").click()
+  const body = (await initialization).postData()!
+  expect(body).not.toContain(email)
+  expect(body).not.toContain("Fictional Street")
+  expect(body).not.toContain("A little warmth")
   await expect(page).toHaveURL(/step=review/)
+  if (fromShop) await expect(page.locator("main")).toContainText("48,500.00")
   await page.getByRole("button", { name: "Place review order", exact: true }).click()
   await expect(page).toHaveURL(/\/order\/order_[^/]+\/confirmed$/, { timeout: 30_000 })
   await expect(page.getByRole("heading", { name: "Your order is confirmed." })).toBeVisible()
@@ -68,7 +84,7 @@ async function waitForEmail(page: Page, email: string, subject: string) {
 
 test("guest checkout persists a real order and private confirmation email", async ({ page, browser, baseURL }) => {
   const email = `guest-${Date.now()}-${test.info().project.name}@areve.test`
-  const confirmation = await order(page, email)
+  const confirmation = await order(page, email, true)
   const cookie = (await page.context().cookies()).find(cookie => cookie.name.startsWith("_areve_receipt_"))
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", secure: false, path: "/" })
   const stranger = await browser.newContext({ baseURL })
