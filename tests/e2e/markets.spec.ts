@@ -35,6 +35,19 @@ test("navigation targets do not overlap and content stays aligned from phone to 
   }
 })
 
+test("phone catalogue controls remain legible without zooming or horizontal scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  for (const path of ["/ng", "/ng/store", "/de/store"]) {
+    await page.goto(path)
+    const sizes = await page.locator("main select:visible, main input[type=search]:visible").evaluateAll(
+      controls => controls.map(control => parseFloat(getComputedStyle(control).fontSize))
+    )
+    expect(sizes.length, path).toBeGreaterThan(0)
+    expect(Math.min(...sizes), path).toBeGreaterThanOrEqual(16)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true)
+  }
+})
+
 test("the gift study and its controls stay on the page grid on ultrawide displays", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   for (const route of ["/de", "/ng", "/de/world", "/ng/world"]) {

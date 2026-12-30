@@ -1,3 +1,4 @@
+import { productDescription } from "@lib/util/product-description"
 import { catalogueLabel } from "@lib/util/catalogue-label"
 import { market } from "@lib/market"
 import { HttpTypes } from "@medusajs/types"
@@ -7,8 +8,7 @@ type Props = { product: HttpTypes.StoreProduct }
 
 export default async function ProductInfo({ product }: Props) {
   const { language, t } = await market()
-  const description = language === "de" && typeof product.metadata?.description_de === "string"
-    ? product.metadata.description_de : product.description
+  const description = productDescription(product, language)
   return (
     <div id="product-info">
       {product.collection && (

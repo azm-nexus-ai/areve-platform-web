@@ -42,7 +42,7 @@ export default function RefinementList({
             id="catalogue-sort"
             value={sortBy}
             onChange={(e) => update({ sortBy: e.target.value })}
-            className="min-h-11 w-full border border-semantic-border-strong bg-transparent px-2 text-sm text-semantic-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-semantic-focus"
+            className="min-h-11 w-full min-w-0 border border-semantic-border-strong bg-transparent px-2 text-base small:text-sm text-semantic-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-semantic-focus"
           >
             <option value="created_at">{t("Newest", "Neuheiten")}</option>
             <option value="title">{t("Name: A to Z", "Name von A bis Z")}</option>
@@ -56,7 +56,7 @@ export default function RefinementList({
               id="catalogue-category"
               value={categoryId}
               onChange={(e) => update({ category: e.target.value })}
-              className="min-h-11 w-full border border-semantic-border-strong bg-transparent px-2 text-sm text-semantic-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-semantic-focus"
+              className="min-h-11 w-full min-w-0 border border-semantic-border-strong bg-transparent px-2 text-base small:text-sm text-semantic-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-semantic-focus"
             >
               <option value="">{t("All categories", "Alle Kategorien")}</option>
               {categoryOptions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}

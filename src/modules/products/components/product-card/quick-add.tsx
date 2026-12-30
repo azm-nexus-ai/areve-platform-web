@@ -34,7 +34,7 @@ export default function QuickAdd({ title, choices, productId }: { productId: str
   }
 
   return <div className="mt-auto flex flex-col gap-2 pt-4 text-sm">
-    {multiple && available && <select className="min-h-11 w-full min-w-0 truncate border border-areve-sand bg-transparent px-2"
+    {multiple && available && <select className="min-h-11 w-full min-w-0 truncate border border-areve-sand bg-transparent px-2 text-base small:text-sm"
       aria-label={t("Choose an option for ", "Variante für ") + title}
       value={id} disabled={state === "saving"} onChange={event => { setId(event.target.value); setState("ready") }}>
       <option value="">{t("Select variant", "Variante wählen")}</option>
