@@ -22,6 +22,30 @@ async function addFixtureProduct(page: Page) {
   await expect(add).toBeEnabled()
 }
 
+test("a slow checkout cannot accept address edits that disappear during hydration", async ({ page }) => {
+  await addFixtureProduct(page)
+  let release!: () => void
+  const waiting = new Promise<void>(resolve => { release = resolve })
+  await page.route("**/_next/static/chunks/**", async route => {
+    if (route.request().resourceType() === "script") await waiting
+    await route.continue()
+  })
+  const first = page.getByTestId("shipping-first-name-input")
+  try {
+    await page.goto("/ng/checkout?step=address", { waitUntil: "commit" })
+    await expect(first).toBeVisible()
+    await expect(first).toBeDisabled()
+    await expect(page.getByTestId("submit-address-button")).toBeDisabled()
+  } finally {
+    release()
+  }
+  await expect(first).toBeEnabled()
+  await first.fill("Ada")
+  await page.getByTestId("shipping-province-input").selectOption("Lagos")
+  await page.getByTestId("shipping-area-input").selectOption("Ikeja")
+  await expect(first).toHaveValue("Ada")
+})
+
 test("product → cart → gift message → address → flat-fee delivery", async ({ page }) => {
   await page.goto("/ng/products/sample-gift-box")
   const accessible = async (label: string) => {

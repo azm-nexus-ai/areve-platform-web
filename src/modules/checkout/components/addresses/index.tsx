@@ -9,7 +9,7 @@ import { Heading, Text, useToggleState } from "@medusajs/ui"
 import Divider from "@modules/common/components/divider"
 import Spinner from "@modules/common/icons/spinner"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useActionState } from "react"
+import { useActionState, useEffect, useState } from "react"
 import BillingAddress from "../billing_address"
 import ErrorMessage from "../error-message"
 import ShippingAddress from "../shipping-address"
@@ -42,11 +42,16 @@ const Addresses = ({
   }
 
   const [message, formAction] = useActionState(setAddresses, null)
+  // The dependent country, state and area fields are controlled by React.
+  // Early edits in the streamed HTML would be overwritten on first render.
+  const [ready, setReady] = useState(false)
+  useEffect(() => { setReady(true) }, [])
 
   return (
     <div>
       <div className="flex flex-row items-center justify-between mb-6">
         <Heading
+          id="delivery-address-heading"
           level="h2"
           className="flex flex-row font-serif text-3xl gap-x-2 items-baseline"
         >
@@ -67,7 +72,12 @@ const Addresses = ({
       </div>
       {isOpen ? (
         <form action={formAction} className="max-[1023px]:[&_input]:text-base max-[1023px]:[&_select]:text-base">
-          <div className="pb-8">
+          <fieldset
+            aria-labelledby="delivery-address-heading"
+            aria-busy={!ready}
+            className="min-w-0 pb-8"
+            disabled={!ready}
+          >
             <ShippingAddress
               customer={customer}
               checked={sameAsBilling}
@@ -89,10 +99,12 @@ const Addresses = ({
               </div>
             )}
             <SubmitButton className="mt-6" data-testid="submit-address-button" disabled={!coverage}>
-              <Copy en="Continue to delivery" de="Weiter zum Versand" />
+              {ready
+                ? <Copy en="Continue to delivery" de="Weiter zum Versand" />
+                : <Copy en="Loading address form…" de="Adressformular wird geladen…" />}
             </SubmitButton>
             <ErrorMessage error={message} data-testid="address-error-message" />
-          </div>
+          </fieldset>
         </form>
       ) : (
         <div>
