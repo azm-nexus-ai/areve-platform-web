@@ -1,3 +1,4 @@
+import { orderStatus } from "@lib/util/order-status"
 import { Copy } from "@lib/language"
 import { hasRecordedRefund, refundProgress, refundSummary } from "@lib/util/refund-summary"
 import { convertToLocale } from "@lib/util/money"
@@ -6,19 +7,14 @@ import { Text } from "@medusajs/ui"
 
 type OrderDetailsProps = {
   order: HttpTypes.StoreOrder
-  showStatus?: boolean
 }
 
-const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
+const OrderDetails = ({ order }: OrderDetailsProps) => {
   const refund = refundSummary(order)
   const progress = refundProgress(order)
   const hasRefund = hasRecordedRefund(order)
   const money = (amount: number) => convertToLocale({ amount, currency_code: order.currency_code })
-  const formatStatus = (str: string) => {
-    const formatted = str.split("_").join(" ")
-
-    return formatted.slice(0, 1).toUpperCase() + formatted.slice(1)
-  }
+  const status = orderStatus(order)
 
   return (
     <div>
@@ -82,25 +78,24 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
         </section>
       )}
 
-      <div className="flex flex-wrap items-center text-compact-small gap-4 mt-4">
-        {showStatus && (
-          <>
-            <Text>
-              <Copy en="Order status:" de="Bestellstatus" />{" "}
-              <span className="text-ui-fg-subtle " data-testid="order-status">
-                {formatStatus(order.fulfillment_status)}
-              </span>
-            </Text>
-            {!hasRefund && <Text>
-              <Copy en="Payment status:" de="Zahlungsstatus" />{" "}
-              <span
-                className="text-ui-fg-subtle "
-                data-testid="order-payment-status"
-              >
-                {formatStatus(order.payment_status)}
-              </span>
-            </Text>}
-          </>
+      <div className="mt-5 border-y border-semantic-border-subtle py-4">
+        <dl className="grid gap-4 text-sm leading-6 text-areve-ink xsmall:grid-cols-2">
+          <div>
+            <dt className="text-semantic-text-muted"><Copy en="Order status" de="Bestellstatus" /></dt>
+            <dd className="font-medium" data-testid="order-status"><Copy {...status.delivery} /></dd>
+          </div>
+          {!hasRefund && (
+            <div>
+              <dt className="text-semantic-text-muted"><Copy en="Payment status" de="Zahlungsstatus" /></dt>
+              <dd className="font-medium" data-testid="order-payment-status"><Copy {...status.payment} /></dd>
+            </div>
+          )}
+        </dl>
+        {status.dispatched && (
+          <p className="mt-3 text-sm leading-6 text-semantic-text-muted">
+            <Copy en="If your courier offers tracking, check your dispatch email for the link or tracking number."
+              de="Falls der Versanddienst eine Sendungsverfolgung anbietet, findest du den Link oder die Nummer in deiner Versandbestätigung." />
+          </p>
         )}
       </div>
     </div>

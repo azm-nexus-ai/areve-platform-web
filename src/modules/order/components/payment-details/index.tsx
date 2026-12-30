@@ -1,3 +1,4 @@
+import { orderStatus } from "@lib/util/order-status"
 import { Copy } from "@lib/language"
 import { isManual, paymentInfoMap } from "@lib/constants"
 import Divider from "@modules/common/components/divider"
@@ -16,7 +17,7 @@ export default function PaymentDetails({ order }: { order: HttpTypes.StoreOrder 
       <div>
         <p className="font-medium">
           {isManual(payment.provider_id) ? <Copy en="Review amount" de="Testbetrag" />
-            : !payment.captured_at ? <Copy en="Payment authorised" de="Zahlung autorisiert" />
+            : !payment.captured_at ? <Copy {...orderStatus(order).payment} />
             : hasRefund ? <Copy en="Originally paid" de="Ursprünglich gezahlt" />
             : <Copy en="Payment received" de="Zahlung eingegangen" />}
         </p>
@@ -24,7 +25,7 @@ export default function PaymentDetails({ order }: { order: HttpTypes.StoreOrder 
         <p className="text-areve-walnut">{isManual(payment.provider_id) ? <Copy en="No money has been charged." de="Es wurde kein Geld abgebucht." /> : payment.captured_at || payment.created_at ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: order.currency_code === "eur" ? "Europe/Berlin" : "Africa/Lagos" }).format(new Date((payment.captured_at ?? payment.created_at)!)) + (order.currency_code === "eur" ? " · Berlin" : " · Lagos") : ""}</p>
       </div>
     </div>)}</div>
-    {!payments.length && <p className="text-sm text-areve-walnut"><Copy en="Payment status:" de="Zahlungsstatus" /> {order.payment_status?.replaceAll("_", " ") ?? "awaiting confirmation"}.</p>}
+    {!payments.length && <p className="text-sm text-areve-walnut"><Copy en="Payment status:" de="Zahlungsstatus" /> <Copy {...orderStatus(order).payment} />.</p>}
     <Divider className="mt-8" />
   </section>
 }

@@ -32,7 +32,9 @@ const ShippingDetails = ({ order }: ShippingDetailsProps) => {
             {order.shipping_address?.address_2}
           </Text>
           <Text className="txt-medium text-ui-fg-subtle">
-            {[order.shipping_address?.postal_code, order.shipping_address?.city].filter(Boolean).join(", ")}
+            {[order.shipping_address?.postal_code, order.shipping_address?.city,
+              order.shipping_address?.province?.toLowerCase() !== order.shipping_address?.city?.toLowerCase()
+                ? order.shipping_address?.province : null].filter(Boolean).join(", ")}
           </Text>
           <Text className="txt-medium text-ui-fg-subtle">
             {order.shipping_address?.country_code?.toUpperCase()}

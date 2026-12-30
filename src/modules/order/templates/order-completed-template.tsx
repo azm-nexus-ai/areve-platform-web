@@ -28,7 +28,9 @@ export default async function OrderCompletedTemplate({
             level="h1"
             className="flex flex-col gap-y-3 font-serif text-areve-ink text-4xl small:text-5xl mb-4"
           >
-            {hasRecordedRefund(order) || refundProgress(order) ? (
+            {order.status === "canceled" ? (
+              <span><Copy en="Order cancelled" de="Bestellung storniert" /></span>
+            ) : hasRecordedRefund(order) || refundProgress(order) ? (
               <span><Copy en="Order details" de="Bestelldetails" /></span>
             ) : (
               <>

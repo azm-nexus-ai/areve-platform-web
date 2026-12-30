@@ -72,6 +72,8 @@ async function order(page: Page, email: string, fromShop = false) {
   await page.getByRole("button", { name: "Place review order", exact: true }).click()
   await expect(page).toHaveURL(/\/order\/order_[^/]+\/confirmed$/, { timeout: 30_000 })
   await expect(page.getByRole("heading", { name: "Your order is confirmed." })).toBeVisible()
+  await expect(page.getByTestId("order-status")).toHaveText("Awaiting packing")
+  await expect(page.getByTestId("order-payment-status")).toHaveText("Authorised")
   await expect(page.locator("main")).toContainText(email)
   expect((await page.context().cookies()).some(c => c.name === "_medusa_cart_id" && c.value)).toBe(false)
   const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()

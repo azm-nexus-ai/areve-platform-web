@@ -1,5 +1,3 @@
-"use client"
-
 import { Copy } from "@lib/language"
 import { XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
@@ -34,7 +32,7 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
         className="flex flex-col gap-4 h-full bg-white w-full"
         data-testid="order-details-container"
       >
-        <OrderDetails order={order} showStatus />
+        <OrderDetails order={order} />
         <Items order={order} />
         <ShippingDetails order={order} />
         <OrderSummary order={order} />
