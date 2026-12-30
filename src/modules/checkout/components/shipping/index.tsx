@@ -60,8 +60,9 @@ export default function Shipping({ cart, availableShippingMethods }: ShippingPro
     setBusy(true)
     setError(null)
     try {
+      // The action revalidates the cart and returns the current quote in
+      // the same response. A second refresh can race the next checkout step.
       await setShippingMethod({ cartId: cart.id, shippingMethodId: id })
-      router.refresh()
     } catch {
       setError(t("Delivery could not be saved. Please try again.", "Die Versandart konnte nicht gespeichert werden. Versuche es erneut."))
     } finally { setBusy(false) }

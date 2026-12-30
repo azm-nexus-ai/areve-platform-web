@@ -1,6 +1,8 @@
 "use client"
 
 import { paymentSteps, stripeCheckout, stripeProvider } from "@lib/util/stripe-sandbox"
+import { paystackCheckout } from "@lib/util/paystack-checkout"
+import { convertToLocale } from "@lib/util/money"
 import StripeCard from "../stripe-card"
 import { Copy } from "@lib/language"
 import { isManual, isPaystack } from "@lib/constants"
@@ -75,43 +77,43 @@ const PaystackPaymentButton = ({
 
   const searchParams = useSearchParams()
   const [hasRequestedCheck, setHasRequestedCheck] = useState(false)
-  const session = cart.payment_collection?.payment_sessions?.find(s => isPaystack(s.provider_id))
-  const requiresCheck = hasRequestedCheck || searchParams.has("payment") || session?.status === "authorized" || session?.status === "captured"
-  const reference = typeof session?.data?.paystackTxRef === "string" ? session.data.paystackTxRef : null
+  const { reference, url } = paystackCheckout(cart)
+  const requiresCheck = hasRequestedCheck || searchParams.has("payment") || !url
   const checkOrder = async () => {
     setHasRequestedCheck(true); setSubmitting(true); setErrorMessage(null)
     try { const result = await checkPaymentOrder(); setErrorMessage(result.message) }
     catch { setErrorMessage("Order verification is temporarily unavailable. Keep your payment reference and check again before making another payment.") }
     finally { setSubmitting(false) }
   }
-  const authorizationUrl = session?.data?.paystackTxAuthorizationUrl as
-    | string
-    | undefined
-
   const handlePayment = () => {
-    let safeUrl: URL | null = null
-    try {
-      if (authorizationUrl) {
-        const parsed = new URL(authorizationUrl)
-        if (parsed.protocol === "https:" && parsed.hostname === "checkout.paystack.com" && !parsed.username && !parsed.password && !parsed.port) {
-          safeUrl = parsed
-        }
-      }
-    } catch {
-      safeUrl = null
-    }
-    if (!safeUrl) {
-      setErrorMessage("This payment link is unavailable. Check your order status before starting another payment.")
-      return
-    }
+    if (!url || submitting || requiresCheck) return
     setSubmitting(true)
-    window.location.assign(safeUrl.href)
+    window.location.assign(url)
   }
 
   return (
     <>
+      {requiresCheck ? (
+        !searchParams.has("payment") && (
+          <p role="status" className="mb-3 text-sm leading-6 text-semantic-text-muted">
+            Check the status of your existing payment before paying again.
+          </p>
+        )
+      ) : (
+        <div className="mb-4 border-t border-semantic-border-subtle pt-4 text-areve-ink">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 font-medium">
+            <span>Total including delivery</span>
+            <span className="text-xl tabular-nums" data-testid="paystack-total">
+              {convertToLocale({ amount: cart.total, currency_code: cart.currency_code, locale: "en-NG" })}
+            </span>
+          </div>
+          <p className="mt-2 text-sm leading-6 text-semantic-text-muted">
+            Pay on Paystack’s secure page, then return here for your order confirmation.
+          </p>
+        </div>
+      )}
       <Button
-        disabled={notReady || submitting}
+        disabled={submitting || (!requiresCheck && notReady)}
         isLoading={submitting}
         onClick={requiresCheck ? checkOrder : handlePayment}
         size="large"

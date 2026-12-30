@@ -12,7 +12,7 @@ import ErrorMessage from "@modules/checkout/components/error-message"
 import PaymentContainer from "@modules/checkout/components/payment-container"
 import Divider from "@modules/common/components/divider"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, useTransition } from "react"
 
 const Payment = ({
   cart,
@@ -31,7 +31,9 @@ const Payment = ({
     [stripeProvider]: { ...paymentProviders[stripeProvider], title: t("Test card (Stripe)", "Testkarte (Stripe)") },
     pp_system_default: { ...paymentProviders.pp_system_default, title: t("Simulated payment — review only", "Simulierte Zahlung im Testbetrieb") },
   } as typeof paymentProviders
-  const [isLoading, setIsLoading] = useState(false)
+  const [initializing, setInitializing] = useState(false)
+  const [navigating, startTransition] = useTransition()
+  const isLoading = initializing || navigating
   const [error, setError] = useState<string | null>(null)
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
     activeSession?.provider_id ?? ""
@@ -71,7 +73,8 @@ const Payment = ({
   }
 
   const handleSubmit = async () => {
-    setIsLoading(true)
+    if (isLoading) return
+    setInitializing(true)
     try {
       const checkActiveSession =
         activeSession?.provider_id === selectedPaymentMethod
@@ -80,18 +83,13 @@ const Payment = ({
         await initiatePaymentSession({ id: cart.id }, { provider_id: selectedPaymentMethod })
       }
 
-      {
-        return router.push(
-          pathname + "?" + createQueryString("step", "review"),
-          {
-            scroll: false,
-          }
-        )
-      }
-    } catch (err: any) {
-      setError(err.message)
+      startTransition(() => {
+        router.push(pathname + "?" + createQueryString("step", "review"), { scroll: false })
+      })
+    } catch {
+      setError(t("Payment setup could not be confirmed. Refresh this page to check your basket before trying again.", "Die Zahlung konnte nicht vorbereitet werden. Lade diese Seite neu und prüfe deinen Warenkorb, bevor du es erneut versuchst."))
     } finally {
-      setIsLoading(false)
+      setInitializing(false)
     }
   }
 
@@ -133,6 +131,7 @@ const Payment = ({
             <>
               <RadioGroup
                 aria-label={t("Payment method", "Zahlungsart")}
+                disabled={isLoading}
                 value={selectedPaymentMethod}
                 onChange={(value: string) => setPaymentMethod(value)}
               >

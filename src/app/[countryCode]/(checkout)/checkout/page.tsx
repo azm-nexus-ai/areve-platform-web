@@ -23,9 +23,10 @@ export default async function Checkout({
   params: Promise<{ countryCode: string }>
   searchParams: Promise<{ step?: string }>
 }) {
-  const [{ countryCode }, query, cart] = await Promise.all([params, searchParams, retrieveCart()])
+  const [{ countryCode }, query, cart, config, { t }] = await Promise.all([
+    params, searchParams, retrieveCart(), getAreveConfig(), market(),
+  ])
   if (!cart?.items?.length) redirect(`/${countryCode}/cart`)
-  const [config, { t }] = await Promise.all([getAreveConfig(), market()])
   const existingPayment = cart.payment_collection?.payment_sessions?.some(session => session.provider_id === "pp_paystack_paystack" && !!session.data?.paystackTxRef)
   if (!config.checkout_available && (countryCode === "de" || !existingPayment)) {
     return (
@@ -39,14 +40,15 @@ export default async function Checkout({
       </main>
     )
   }
-  const [shippingMethods, coverage] = await Promise.all([listCartShippingMethods(cart.id), getDeliveryCoverage()])
+  const [shippingMethods, coverage, customer] = await Promise.all([
+    listCartShippingMethods(cart.id), getDeliveryCoverage(), retrieveCustomer(),
+  ])
   const deliveryValid = cart.shipping_methods?.length === 1 && shippingMethods?.some(option => option.id === cart.shipping_methods?.[0].shipping_option_id && (option.price_type !== "flat" || Number(option.amount) === Number(cart.shipping_methods[0].amount)))
   const step = checkoutStep({ ...cart, shipping_methods: deliveryValid ? cart.shipping_methods : [] }, query.step, coverage)
   if (query.step !== step) {
     redirect(`/${countryCode}/checkout?step=${step}`)
   }
 
-  const customer = await retrieveCustomer()
   return (
     <main id="main-content" className="content-container py-10 small:py-16">
       <h1 className="mb-6 font-serif text-4xl text-semantic-text-primary">{t("Checkout", "Kasse")}</h1>
