@@ -1,5 +1,6 @@
 "use client"
 
+import { useText } from "@lib/language"
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { HttpTypes } from "@medusajs/types"
@@ -7,7 +8,7 @@ import { Button } from "@medusajs/ui"
 import Divider from "@modules/common/components/divider"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { useParams, usePathname, useSearchParams } from "next/navigation"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import ProductPrice from "../product-price"
 import MobileActions from "./mobile-actions"
 import { useRouter } from "next/navigation"
@@ -32,12 +33,18 @@ export default function ProductActions({
   product,
   disabled,
 }: ProductActionsProps) {
+  const t = useText()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const [options, setOptions] = useState<Record<string, string | undefined>>({})
-  const [isAdding, setIsAdding] = useState(false)
+  const [options, setOptions] = useState<Record<string, string | undefined>>(() => {
+    const linked = product.variants?.find(variant => variant.id === searchParams.get("v_id"))
+    const initial = linked ?? (product.variants?.length === 1 ? product.variants[0] : undefined)
+    return initial ? optionsAsKeymap(initial.options) ?? {} : {}
+  })
+  const [soldOut, setSoldOut] = useState<string[]>([])
+  const [isAdding, startAdding] = useTransition()
   const [addError, setAddError] = useState<string | null>(null)
   const countryCode = useParams().countryCode as string
 
@@ -62,6 +69,7 @@ export default function ProductActions({
 
   // update the options when a variant is selected
   const setOptionValue = (optionId: string, value: string) => {
+    setAddError(null)
     setOptions((prev) => ({
       ...prev,
       [optionId]: value,
@@ -90,11 +98,15 @@ export default function ProductActions({
       params.delete("v_id")
     }
 
-    router.replace(pathname + "?" + params.toString())
-  }, [selectedVariant, isValidVariant, pathname, router, searchParams])
+    // Prices and images for every variant are already in this response.
+    // Avoid a server navigation racing the next tap or reordering the controls.
+    const query = params.toString()
+    window.history.replaceState(null, "", pathname + (query ? "?" + query : "") + window.location.hash)
+  }, [selectedVariant, isValidVariant, pathname, searchParams])
 
   // check if the selected variant is in stock
   const inStock = useMemo(() => {
+    if (!selectedVariant?.calculated_price?.calculated_amount || soldOut.includes(selectedVariant.id)) return false
     // If we don't manage inventory, we can always add to cart
     if (selectedVariant && !selectedVariant.manage_inventory) {
       return true
@@ -115,25 +127,55 @@ export default function ProductActions({
 
     // Otherwise, we can't add to cart
     return false
-  }, [selectedVariant])
+  }, [selectedVariant, soldOut])
 
   const actionsRef = useRef<HTMLDivElement>(null)
 
   const inView = useIntersection(actionsRef, "0px")
+  const pendingAdd = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // add the selected variant to the cart
-  const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
-
-    setAddError(null)
-    setIsAdding(true)
-    try {
-      await addToCart({ variantId: selectedVariant.id, quantity: 1, countryCode })
-    } catch {
-      setAddError("Could not add this item to your cart. Please try again.")
-    } finally {
-      setIsAdding(false)
+  useEffect(() => {
+    return () => {
+      if (pendingAdd.current !== null) clearTimeout(pendingAdd.current)
+      pendingAdd.current = null
     }
+  }, [isAdding])
+
+  const handleAddToCart = () => {
+    if (!selectedVariant?.id || isAdding) return
+    setAddError(null)
+    const productUrl = window.location.href
+    // Keep the button pending until React commits the updated basket sent by
+    // the action. An extra refresh can interrupt navigation to the basket.
+    startAdding(async () => {
+      try {
+        const response = await addToCart({ productId: product.id, variantId: selectedVariant.id, quantity: 1, countryCode })
+        if (response.status === "added") {
+          // A completed action can leave a stalled streamed render in Chromium.
+          // Recover with a single page GET only on this same product, never
+          // by resubmitting the write or navigating away from a later step.
+          if (actionsRef.current) {
+            pendingAdd.current = setTimeout(() => {
+              if (actionsRef.current && window.location.href === productUrl &&
+                  !document.querySelector('[role="dialog"]') &&
+                  !document.activeElement?.matches("input, textarea, select, [contenteditable]")) {
+                window.location.replace(productUrl)
+              }
+            }, 4000)
+          }
+          return
+        }
+        if (response.status === "sold-out") {
+          setSoldOut(ids => [...ids, selectedVariant.id])
+          setAddError(t("Could not add this item. It just sold out.", "Dieser Artikel ist gerade ausverkauft."))
+          return
+        }
+        setAddError(t("Could not add this item. Check the quantity in your cart.", "Bitte prüfe die Menge in deinem Warenkorb."))
+      } catch {
+        setAddError(t("Could not add this item to your cart. Please try again.", "Dieser Artikel konnte nicht hinzugefügt werden. Bitte versuche es erneut."))
+      }
+      router.refresh()
+    })
   }
 
   return (
@@ -178,10 +220,10 @@ export default function ProductActions({
           data-testid="add-product-button"
         >
           {!selectedVariant || !isValidVariant
-            ? "Select variant"
+            ? t("Select variant", "Variante wählen")
             : !inStock
-              ? "Out of stock"
-              : "Add to cart"}
+              ? t("Out of stock", "Ausverkauft")
+              : t("Add to cart", "In den Warenkorb")}
         </Button>
         {addError && <p role="alert" className="text-sm text-semantic-text-error">{addError}</p>}
         <MobileActions

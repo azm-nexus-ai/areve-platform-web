@@ -1,65 +1,31 @@
-import { Table } from "@medusajs/ui"
+import { Copy } from "@lib/language"
 
-import repeat from "@lib/util/repeat"
-import SkeletonCartItem from "@modules/skeletons/components/skeleton-cart-item"
-import SkeletonCodeForm from "@modules/skeletons/components/skeleton-code-form"
-import SkeletonOrderSummary from "@modules/skeletons/components/skeleton-order-summary"
-
-const SkeletonCartPage = () => {
+export default function SkeletonCartPage() {
   return (
-    <div className="py-12">
-      <div className="content-container">
-        <div className="grid grid-cols-1 small:grid-cols-[1fr_360px] gap-x-40">
-          <div className="flex flex-col bg-white p-6 gap-y-6">
-            <div className="bg-white flex items-start justify-between">
-              <div className="flex flex-col gap-y-2">
-                <div className="w-60 h-8 bg-gray-200 animate-pulse" />
-                <div className="w-48 h-6 bg-gray-200 animate-pulse" />
-              </div>
-              <div>
-                <div className="w-14 h-8 bg-gray-200 animate-pulse" />
-              </div>
-            </div>
-            <div>
-              <div className="pb-3 flex items-center">
-                <div className="w-20 h-12 bg-gray-200 animate-pulse" />
-              </div>
-              <Table>
-                <Table.Header className="border-t-0">
-                  <Table.Row>
-                    <Table.HeaderCell className="!pl-0">
-                      <div className="w-10 h-6 bg-gray-200 animate-pulse" />
-                    </Table.HeaderCell>
-                    <Table.HeaderCell></Table.HeaderCell>
-                    <Table.HeaderCell>
-                      <div className="w-16 h-6 bg-gray-200 animate-pulse" />
-                    </Table.HeaderCell>
-                    <Table.HeaderCell>
-                      <div className="w-12 h-6 bg-gray-200 animate-pulse" />
-                    </Table.HeaderCell>
-                    <Table.HeaderCell className="!pr-0">
-                      <div className="flex justify-end">
-                        <div className="w-12 h-6 bg-gray-200 animate-pulse" />
-                      </div>
-                    </Table.HeaderCell>
-                  </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                  {repeat(4).map((index) => (
-                    <SkeletonCartItem key={index} />
-                  ))}
-                </Table.Body>
-              </Table>
+    <main id="main-content" className="content-container py-10 small:py-16" aria-busy="true">
+      <h1 className="mb-8 font-serif text-4xl text-semantic-text-primary">
+        <Copy en="Your cart" de="Dein Warenkorb" />
+      </h1>
+      <p className="sr-only" role="status">
+        <Copy en="Loading your cart…" de="Dein Warenkorb wird geladen…" />
+      </p>
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-1 gap-10 motion-safe:animate-pulse small:grid-cols-[minmax(0,1fr)_360px] small:gap-12"
+      >
+        <div className="space-y-8">
+          <div className="h-24 bg-semantic-surface-muted" />
+          <div className="flex items-center gap-4">
+            <div className="h-24 w-20 shrink-0 bg-semantic-surface-muted" />
+            <div className="flex-1 space-y-3">
+              <div className="h-4 w-3/4 bg-semantic-surface-muted" />
+              <div className="h-4 w-1/2 bg-semantic-surface-muted" />
             </div>
           </div>
-          <div className="flex flex-col gap-y-8">
-            <SkeletonOrderSummary />
-            <SkeletonCodeForm />
-          </div>
+          <div className="h-40 bg-semantic-surface-muted" />
         </div>
+        <div className="h-72 bg-semantic-surface-muted" />
       </div>
-    </div>
+    </main>
   )
 }
-
-export default SkeletonCartPage

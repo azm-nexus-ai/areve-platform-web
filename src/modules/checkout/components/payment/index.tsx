@@ -1,7 +1,10 @@
 "use client"
 
+import { paymentSteps, stripeProvider } from "@lib/util/stripe-sandbox"
+import { useText } from "@lib/language"
+import { Copy } from "@lib/language"
 import { RadioGroup } from "@headlessui/react"
-import { paymentInfoMap, isPaystack } from "@lib/constants"
+import { paymentInfoMap as paymentProviders, isPaystack } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
 import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
 import { Button, Container, Heading, Text, clx } from "@medusajs/ui"
@@ -9,7 +12,7 @@ import ErrorMessage from "@modules/checkout/components/error-message"
 import PaymentContainer from "@modules/checkout/components/payment-container"
 import Divider from "@modules/common/components/divider"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, useTransition } from "react"
 
 const Payment = ({
   cart,
@@ -19,10 +22,18 @@ const Payment = ({
   availablePaymentMethods: any[]
 }) => {
   const activeSession = cart.payment_collection?.payment_sessions?.find(
-    (paymentSession: any) => ["pending", "authorized", "captured"].includes(paymentSession.status)
+    (paymentSession: any) => paymentSteps.includes(paymentSession.status)
   )
 
-  const [isLoading, setIsLoading] = useState(false)
+  const t = useText()
+  const paymentInfoMap = {
+    ...paymentProviders,
+    [stripeProvider]: { ...paymentProviders[stripeProvider], title: t("Test card (Stripe)", "Testkarte (Stripe)") },
+    pp_system_default: { ...paymentProviders.pp_system_default, title: t("Simulated payment — review only", "Simulierte Zahlung im Testbetrieb") },
+  } as typeof paymentProviders
+  const [initializing, setInitializing] = useState(false)
+  const [navigating, startTransition] = useTransition()
+  const isLoading = initializing || navigating
   const [error, setError] = useState<string | null>(null)
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
     activeSession?.provider_id ?? ""
@@ -62,33 +73,23 @@ const Payment = ({
   }
 
   const handleSubmit = async () => {
-    setIsLoading(true)
+    if (isLoading) return
+    setInitializing(true)
     try {
       const checkActiveSession =
         activeSession?.provider_id === selectedPaymentMethod
 
       if (!checkActiveSession) {
-        await initiatePaymentSession(cart, {
-          provider_id: selectedPaymentMethod,
-          // Paystack needs the customer's email to start a transaction.
-          ...(isPaystack(selectedPaymentMethod)
-            ? { data: { email: cart.email } }
-            : {}),
-        })
+        await initiatePaymentSession({ id: cart.id }, { provider_id: selectedPaymentMethod })
       }
 
-      {
-        return router.push(
-          pathname + "?" + createQueryString("step", "review"),
-          {
-            scroll: false,
-          }
-        )
-      }
-    } catch (err: any) {
-      setError(err.message)
+      startTransition(() => {
+        router.push(pathname + "?" + createQueryString("step", "review"), { scroll: false })
+      })
+    } catch {
+      setError(t("Payment setup could not be confirmed. Refresh this page to check your basket before trying again.", "Die Zahlung konnte nicht vorbereitet werden. Lade diese Seite neu und prüfe deinen Warenkorb, bevor du es erneut versuchst."))
     } finally {
-      setIsLoading(false)
+      setInitializing(false)
     }
   }
 
@@ -109,7 +110,7 @@ const Payment = ({
             }
           )}
         >
-          Payment
+          <Copy en="Payment" de="Zahlung" />
           {!isOpen && paymentReady && <CheckCircleSolid />}
         </Heading>
         {!isOpen && paymentReady && (
@@ -119,7 +120,7 @@ const Payment = ({
               className="text-areve-walnut hover:text-areve-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               data-testid="edit-payment-button"
             >
-              Edit
+              <Copy en="Edit" de="Ändern" />
             </button>
           </Text>
         )}
@@ -129,7 +130,8 @@ const Payment = ({
           {!paidByGiftcard && availablePaymentMethods?.length > 0 && (
             <>
               <RadioGroup
-                aria-label="Payment method"
+                aria-label={t("Payment method", "Zahlungsart")}
+                disabled={isLoading}
                 value={selectedPaymentMethod}
                 onChange={(value: string) => setPaymentMethod(value)}
               >
@@ -147,20 +149,20 @@ const Payment = ({
           )}
           {!paidByGiftcard && !availablePaymentMethods?.length && (
             <p role="alert" className="text-sm text-semantic-text-error">
-              Secure payment is temporarily unavailable. Please try again later or contact AREVÉ.
+              <Copy en="Secure payment is temporarily unavailable. Please try again later or contact AREVÉ." de="Sichere Zahlung ist derzeit nicht verfügbar. Bitte versuche es später erneut oder kontaktiere AREVÉ." />
             </p>
           )}
 
           {paidByGiftcard && (
             <div className="flex flex-col min-w-0">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
+                <Copy en="Payment method" de="Zahlungsart" />
               </Text>
               <Text
                 className="txt-medium text-ui-fg-subtle"
                 data-testid="payment-method-summary"
               >
-                Gift card
+                <Copy en="Gift card" de="Geschenkkarte" />
               </Text>
             </div>
           )}
@@ -176,11 +178,11 @@ const Payment = ({
             onClick={handleSubmit}
             isLoading={isLoading}
             disabled={
-              (!selectedPaymentMethod && !paidByGiftcard)
+              isLoading || (!paidByGiftcard && !availablePaymentMethods?.some(method => method.id === selectedPaymentMethod))
             }
             data-testid="submit-payment-button"
           >
-            Continue to review
+            <Copy en="Continue to review" de="Weiter zur Übersicht" />
           </Button>
         </div>
 
@@ -189,7 +191,7 @@ const Payment = ({
             <div className="grid gap-5 small:grid-cols-2 w-full">
               <div className="flex flex-col min-w-0">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment method
+                  <Copy en="Payment method" de="Zahlungsart" />
                 </Text>
                 <Text
                   className="txt-medium text-ui-fg-subtle"
@@ -201,7 +203,7 @@ const Payment = ({
               </div>
               <div className="flex flex-col min-w-0">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment details
+                  <Copy en="Payment details" de="Zahlungsdetails" />
                 </Text>
                 <div
                   className="flex gap-2 txt-medium text-ui-fg-subtle items-center"
@@ -215,7 +217,9 @@ const Payment = ({
                   <Text>
                     {isPaystack(selectedPaymentMethod)
                       ? "Pay securely on Paystack after reviewing your order."
-                      : "Simulated payment. No money will be charged."}
+                      : selectedPaymentMethod === stripeProvider
+                      ? t("Enter your test card after reviewing your order.", "Gib deine Testkarte nach Prüfung der Bestellung ein.")
+                      : t("Simulated payment. No money will be charged.", "Testzahlung. Es wird kein Geld abgebucht.")}
                   </Text>
                 </div>
               </div>
@@ -223,13 +227,13 @@ const Payment = ({
           ) : paidByGiftcard ? (
             <div className="flex flex-col min-w-0">
               <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                Payment method
+                <Copy en="Payment method" de="Zahlungsart" />
               </Text>
               <Text
                 className="txt-medium text-ui-fg-subtle"
                 data-testid="payment-method-summary"
               >
-                Gift card
+                <Copy en="Gift card" de="Geschenkkarte" />
               </Text>
             </div>
           ) : null}

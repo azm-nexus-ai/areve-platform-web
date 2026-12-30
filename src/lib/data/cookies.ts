@@ -1,3 +1,6 @@
+import { market } from "@lib/market"
+import { cartCookieName, marketCookie } from "@lib/util/market"
+import { secureCookies } from "../../../local-review"
 import "server-only"
 import { cookies as nextCookies } from "next/headers"
 
@@ -6,7 +9,7 @@ export const getAuthHeaders = async (): Promise<
 > => {
   try {
     const cookies = await nextCookies()
-    const token = cookies.get("_medusa_jwt")?.value
+    const token = cookies.get(marketCookie("_medusa_jwt", (await market()).country))?.value
 
     if (!token) {
       return {}
@@ -27,7 +30,7 @@ export const getCacheTag = async (tag: string): Promise<string> => {
       return ""
     }
 
-    return `${tag}-${cacheId}`
+    return `${tag}-${(await market()).country}-${cacheId}`
   } catch (error) {
     return ""
   }
@@ -51,58 +54,63 @@ export const getCacheOptions = async (
 
 export const setAuthToken = async (token: string) => {
   const cookies = await nextCookies()
-  cookies.set("_medusa_jwt", token, {
+  cookies.set(marketCookie("_medusa_jwt", (await market()).country), token, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookies(),
   })
 }
 
 export const removeAuthToken = async () => {
   const cookies = await nextCookies()
-  cookies.set("_medusa_jwt", "", {
+  cookies.set(marketCookie("_medusa_jwt", (await market()).country), "", {
     maxAge: -1,
     path: "/",
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookies(),
     sameSite: "lax",
   })
 }
 
 export const getCartId = async () => {
   const cookies = await nextCookies()
-  return cookies.get("_medusa_cart_id")?.value
+  const id = cookies.get(cartCookieName((await market()).country))?.value
+  return id && /^cart_[A-Za-z0-9]{1,80}$/.test(id) ? id : undefined
 }
 
 export const setCartId = async (cartId: string) => {
   const cookies = await nextCookies()
-  cookies.set("_medusa_cart_id", cartId, {
+  cookies.set(cartCookieName((await market()).country), cartId, {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     // A top-level return from Paystack must include this cookie.
     sameSite: "lax",
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookies(),
   })
 }
 
 export const removeCartId = async () => {
   const cookies = await nextCookies()
-  cookies.set("_medusa_cart_id", "", {
+  cookies.set(cartCookieName((await market()).country), "", {
     maxAge: -1,
     path: "/",
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookies(),
     sameSite: "lax",
   })
 }
 
-const receiptCookie = (id: string) => /^order_[a-zA-Z0-9]{1,80}$/.test(id) ? `_areve_receipt_${id}` : null
+const receiptPrefix = async () => marketCookie("_areve_receipt", (await market()).country) + "_order_"
+
+const receiptCookie = async (id: string) => /^order_[a-zA-Z0-9]{1,80}$/.test(id)
+  ? (await receiptPrefix()) + id.slice("order_".length)
+  : null
 
 export const getOrderReceipt = async (orderId: string) => {
-  const name = receiptCookie(orderId)
+  const name = await receiptCookie(orderId)
   return name ? (await nextCookies()).get(name)?.value : undefined
 }
 
@@ -110,10 +118,11 @@ export const getOrderReceipt = async (orderId: string) => {
  * or client storage value. Bound cookie growth on shared browsers.
  */
 export const setOrderReceipt = async (orderId: string, receipt: string) => {
-  const name = receiptCookie(orderId)
+  const name = await receiptCookie(orderId)
   if (!name || receipt.length > 1024) throw new Error("Unable to preserve your order receipt")
   const cookies = await nextCookies()
-  const existing = cookies.getAll().filter(cookie => cookie.name.startsWith("_areve_receipt_") && cookie.name !== name)
+  const prefix = await receiptPrefix()
+  const existing = cookies.getAll().filter(cookie => cookie.name.startsWith(prefix) && cookie.name !== name)
   for (const cookie of existing.slice(0, Math.max(0, existing.length - 9))) cookies.delete(cookie.name)
-  cookies.set(name, receipt, { maxAge: 30 * 24 * 60 * 60, httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" })
+  cookies.set(name, receipt, { maxAge: 30 * 24 * 60 * 60, httpOnly: true, sameSite: "lax", path: "/", secure: secureCookies() })
 }

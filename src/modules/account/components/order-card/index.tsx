@@ -1,3 +1,4 @@
+import { useText } from "@lib/language"
 import { useMemo } from "react"
 
 import Thumbnail from "@modules/products/components/thumbnail"
@@ -10,6 +11,7 @@ type OrderCardProps = {
 }
 
 const OrderCard = ({ order }: OrderCardProps) => {
+  const t = useText()
   const numberOfLines = useMemo(() => {
     return (
       order.items?.reduce((acc, item) => {
@@ -29,7 +31,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
       </div>
       <div className="flex flex-wrap items-center gap-y-2 divide-x divide-semantic-border-subtle text-small-regular text-semantic-text-muted">
         <span className="pr-2" data-testid="order-created-at">
-          {new Date(order.created_at).toDateString()}
+          {new Intl.DateTimeFormat(t("en-GB", "de-DE"), { dateStyle: "medium", timeZone: order.currency_code === "eur" ? "Europe/Berlin" : "Africa/Lagos" }).format(new Date(order.created_at))}
         </span>
         <span className="px-2" data-testid="order-amount">
           {convertToLocale({
@@ -38,7 +40,7 @@ const OrderCard = ({ order }: OrderCardProps) => {
           })}
         </span>
         <span className="pl-2">{`${numberOfLines} ${
-          numberOfLines > 1 ? "items" : "item"
+          t(numberOfLines > 1 ? "items" : "item", "Artikel")
         }`}</span>
       </div>
       <div className="grid grid-cols-2 small:grid-cols-4 gap-4 my-4">
@@ -68,13 +70,13 @@ const OrderCard = ({ order }: OrderCardProps) => {
             <span className="text-small-regular text-ui-fg-base">
               + {numberOfProducts - 3}
             </span>
-            <span className="text-small-regular text-ui-fg-base">more</span>
+            <span className="text-small-regular text-ui-fg-base">{t("more", "weitere")}</span>
           </div>
         )}
       </div>
       <div className="flex justify-end">
         <LocalizedClientLink href={`/account/orders/details/${order.id}`} data-testid="order-details-link" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
-          View order #{order.display_id}
+          {t(`View order #${order.display_id}`, `Bestellung Nr. ${order.display_id} ansehen`)}
         </LocalizedClientLink>
       </div>
     </div>

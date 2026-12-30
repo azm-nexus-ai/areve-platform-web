@@ -11,6 +11,7 @@ const requiredEnvs = [
 
 function checkEnvVariables() {
   require("./local-review").localReviewEnabled()
+  require("./storefront-target").storefrontTarget()
   const missingEnvs = requiredEnvs.filter(function (env) {
     return !process.env[env.key]
   })

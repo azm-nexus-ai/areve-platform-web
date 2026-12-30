@@ -23,20 +23,12 @@ sdk.client.fetch = async <T>(
   input: FetchInput,
   init?: FetchArgs
 ): Promise<T> => {
-  const headers = init?.headers ?? {}
-  let localeHeader: Record<string, string | null> | undefined
-  try {
-    localeHeader = await getLocaleHeader()
-    headers["x-medusa-locale"] ??= localeHeader["x-medusa-locale"]
-  } catch {}
-
-  const newHeaders = {
-    ...localeHeader,
-    ...headers,
-  }
-  init = {
+  const locale = await getLocaleHeader()
+  return originalFetch(input, {
     ...init,
-    headers: newHeaders,
-  }
-  return originalFetch(input, init)
+    headers: {
+      ...init?.headers,
+      ...locale,
+    },
+  })
 }

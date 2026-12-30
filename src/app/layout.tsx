@@ -1,3 +1,5 @@
+import { LanguageProvider } from "@lib/language"
+import { market } from "@lib/market"
 import { getBaseURL } from "@lib/util/env"
 import { Metadata } from "next"
 import localFont from "next/font/local"
@@ -21,12 +23,13 @@ export const metadata: Metadata = {
   icons: { icon: "/favicon.ico", apple: "/apple-icon.png" },
 }
 
-export default function RootLayout(props: { children: React.ReactNode }) {
+export default async function RootLayout(props: { children: React.ReactNode }) {
+  const { language, t } = await market()
   return (
-    <html lang="en" data-mode="light" className={`${serif.variable} ${sans.variable}`}>
+    <html lang={language} data-mode="light" className={`${serif.variable} ${sans.variable}`}>
       <body className="font-sans">
-        {localReviewEnabled() && <aside aria-label="Private review environment" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 bg-areve-botanical px-4 py-2 text-center text-xs leading-6 text-areve-ivory"><span>Review only · Sample catalogue · Simulated orders</span><Link href="/ng/review/inbox" className="inline-flex min-h-8 items-center underline underline-offset-4">Review inbox</Link></aside>}
-        <div className="relative">{props.children}</div>
+        {localReviewEnabled() && <aside aria-label="Private review environment" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 bg-areve-botanical px-4 py-2 text-center text-xs leading-6 text-areve-ivory"><span>{t("Review only · Sample catalogue · Simulated orders", "Testbetrieb · Musterkatalog · Simulierte Bestellungen")}</span><Link href="/ng/review/inbox" className="inline-flex min-h-8 items-center underline underline-offset-4">{t("Review inbox", "Testpostfach")}</Link></aside>}
+        <LanguageProvider value={language}><div className="relative">{props.children}</div></LanguageProvider>
       </body>
     </html>
   )

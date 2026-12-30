@@ -1,9 +1,11 @@
 "use client"
 
+import { useText } from "@lib/language"
 import React, { useEffect, useMemo, useActionState } from "react"
 
 import Input from "@modules/common/components/input"
 import NativeSelect from "@modules/common/components/native-select"
+import { WORLD_COUNTRIES } from "@lib/util/world-countries"
 
 import AccountInfo from "../account-info"
 import { HttpTypes } from "@medusajs/types"
@@ -11,26 +13,12 @@ import { saveCustomerBillingAddress } from "@lib/data/customer"
 
 type MyInformationProps = {
   customer: HttpTypes.StoreCustomer
-  regions: HttpTypes.StoreRegion[]
 }
 
 const ProfileBillingAddress: React.FC<MyInformationProps> = ({
   customer,
-  regions,
 }) => {
-  const regionOptions = useMemo(() => {
-    return (
-      regions
-        ?.map((region) => {
-          return region.countries?.map((country) => ({
-            value: country.iso_2,
-            label: country.display_name,
-          }))
-        })
-        .flat() || []
-    )
-  }, [regions])
-
+  const t = useText()
   const [successState, setSuccessState] = React.useState(false)
 
   const billingAddress = customer.addresses?.find(
@@ -63,13 +51,11 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
 
   const currentInfo = useMemo(() => {
     if (!billingAddress) {
-      return "No billing address"
+      return t("No billing address", "Keine Rechnungsadresse")
     }
 
     const country =
-      regionOptions?.find(
-        (country) => country?.value === billingAddress.country_code
-      )?.label || billingAddress.country_code?.toUpperCase()
+      WORLD_COUNTRIES.find(country => country.code === billingAddress.country_code)?.name || billingAddress.country_code?.toUpperCase()
 
     return (
       <div className="flex flex-col font-semibold" data-testid="current-info">
@@ -82,18 +68,18 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
           {billingAddress.address_2 ? `, ${billingAddress.address_2}` : ""}
         </span>
         <span>
-          {billingAddress.postal_code}, {billingAddress.city}
+          {[billingAddress.postal_code, billingAddress.city].filter(Boolean).join(", ")}
         </span>
         <span>{country}</span>
       </div>
     )
-  }, [billingAddress, regionOptions])
+  }, [billingAddress, t])
 
   return (
     <form action={formAction} onReset={() => clearState()} className="w-full">
       <input type="hidden" name="addressId" value={billingAddress?.id} />
       <AccountInfo
-        label="Billing address"
+        label={t("Billing address", "Rechnungsadresse")}
         currentInfo={currentInfo}
         isSuccess={successState}
         isError={!!state.error}
@@ -103,14 +89,14 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
         <div className="grid grid-cols-1 gap-y-2">
           <div className="grid grid-cols-2 gap-x-2">
             <Input
-              label="First name"
+              label={t("First name", "Vorname")}
               name="first_name"
               defaultValue={billingAddress?.first_name || undefined}
               required
               data-testid="billing-first-name-input"
             />
             <Input
-              label="Last name"
+              label={t("Last name", "Nachname")}
               name="last_name"
               defaultValue={billingAddress?.last_name || undefined}
               required
@@ -118,43 +104,42 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
             />
           </div>
           <Input
-            label="Company"
+            label={t("Company", "Firma")}
             name="company"
             defaultValue={billingAddress?.company || undefined}
             data-testid="billing-company-input"
           />
           <Input
-            label="Phone"
+            label={t("Phone", "Telefonnummer")}
             name="phone"
-            type="phone"
+            type="tel"
             autoComplete="tel"
             required
             defaultValue={billingAddress?.phone ?? customer?.phone ?? ""}
             data-testid="billing-phone-input"
           />
           <Input
-            label="Address"
+            label={t("Address", "Straße und Hausnummer")}
             name="address_1"
             defaultValue={billingAddress?.address_1 || undefined}
             required
             data-testid="billing-address-1-input"
           />
           <Input
-            label="Apartment, suite, etc."
+            label={t("Apartment, suite, etc.", "Adresszusatz")}
             name="address_2"
             defaultValue={billingAddress?.address_2 || undefined}
             data-testid="billing-address-2-input"
           />
-          <div className="grid grid-cols-[144px_1fr] gap-x-2">
+          <div className="grid grid-cols-1 small:grid-cols-2 gap-2">
             <Input
-              label="Postal code"
+              label={t("Postal code (where applicable)", "Postleitzahl (falls vorhanden)")}
               name="postal_code"
               defaultValue={billingAddress?.postal_code || undefined}
-              required
               data-testid="billing-postcal-code-input"
             />
             <Input
-              label="City"
+              label={t("City", "Ort")}
               name="city"
               defaultValue={billingAddress?.city || undefined}
               required
@@ -162,23 +147,22 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
             />
           </div>
           <Input
-            label="Province"
+            label={t("Province", "Bundesland oder Region")}
             name="province"
             defaultValue={billingAddress?.province || undefined}
             data-testid="billing-province-input"
           />
           <NativeSelect
-            aria-label="Country"
+            aria-label={t("Country", "Land")}
             name="country_code"
             defaultValue={billingAddress?.country_code || undefined}
             required
             data-testid="billing-country-code-select"
           >
-            <option value="">-</option>
-            {regionOptions.map((option, i) => {
+            {WORLD_COUNTRIES.map(country => {
               return (
-                <option key={i} value={option?.value}>
-                  {option?.label}
+                <option key={country.code} value={country.code}>
+                  {country.name}
                 </option>
               )
             })}

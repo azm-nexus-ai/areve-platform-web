@@ -12,6 +12,8 @@ export type StorefrontContent = {
 }
 
 export type AreveConfig = {
+  sales_channel_id?: string | null
+  stripe_sandbox_key?: string
   currency_code: string
   country_code: string
   free_delivery_threshold: number

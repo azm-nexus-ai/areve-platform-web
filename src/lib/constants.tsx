@@ -7,6 +7,10 @@ export const paymentInfoMap: Record<string, { title: string; icon: React.JSX.Ele
     title: "Card, bank transfer or USSD (Paystack)",
     icon: <CreditCard />,
   },
+  pp_stripe_stripe: {
+    title: "Test card (Stripe)",
+    icon: <CreditCard />,
+  },
   pp_system_default: {
     title: "Simulated payment — review only",
     icon: <CreditCard />,

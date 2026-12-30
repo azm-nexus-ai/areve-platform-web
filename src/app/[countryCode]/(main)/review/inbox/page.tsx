@@ -15,7 +15,7 @@ function recoveryLink(message: Message): string | null {
   if (!match) return null
   try {
     const url = new URL(match[0])
-    if (url.origin !== new URL(getBaseURL()).origin || url.pathname !== "/ng/reset-password" || !url.hash.startsWith("#token=")) return null
+    if (url.origin !== new URL(getBaseURL()).origin || !["/ng/reset-password", "/de/reset-password"].includes(url.pathname) || !url.hash.startsWith("#token=")) return null
     return url.href
   } catch { return null }
 }

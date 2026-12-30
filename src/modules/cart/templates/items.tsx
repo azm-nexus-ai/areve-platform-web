@@ -1,3 +1,4 @@
+import { Copy } from "@lib/language"
 import repeat from "@lib/util/repeat"
 import { HttpTypes } from "@medusajs/types"
 import { Heading, Table } from "@medusajs/ui"
@@ -14,19 +15,19 @@ const ItemsTemplate = ({ cart }: ItemsTemplateProps) => {
   return (
     <div>
       <div className="pb-3 flex items-center">
-        <Heading level="h2" className="font-serif text-2xl">Your selections</Heading>
+        <Heading level="h2" className="font-serif text-2xl"><Copy en="Your selections" de="Deine Auswahl" /></Heading>
       </div>
       <Table>
         <Table.Header className="border-t-0">
           <Table.Row className="text-ui-fg-subtle txt-medium-plus">
-            <Table.HeaderCell className="!pl-0"><span className="sr-only">Product image</span></Table.HeaderCell>
-            <Table.HeaderCell>Item</Table.HeaderCell>
-            <Table.HeaderCell>Quantity</Table.HeaderCell>
+            <Table.HeaderCell className="!pl-0"><span className="sr-only"><Copy en="Product image" de="Produktbild" /></span></Table.HeaderCell>
+            <Table.HeaderCell><Copy en="Item" de="Artikel" /></Table.HeaderCell>
+            <Table.HeaderCell><Copy en="Quantity" de="Anzahl" /></Table.HeaderCell>
             <Table.HeaderCell className="hidden small:table-cell">
-              Price
+              <Copy en="Price" de="Preis" />
             </Table.HeaderCell>
             <Table.HeaderCell className="!pr-0 text-right">
-              Total
+              <Copy en="Total" de="Gesamtsumme" />
             </Table.HeaderCell>
           </Table.Row>
         </Table.Header>

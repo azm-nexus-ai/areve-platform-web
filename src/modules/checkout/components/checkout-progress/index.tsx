@@ -1,5 +1,6 @@
 "use client"
 
+import { useText } from "@lib/language"
 import { useSearchParams } from "next/navigation"
 
 const steps = [
@@ -10,10 +11,11 @@ const steps = [
 ]
 
 export default function CheckoutProgress() {
+  const t = useText()
   const step = useSearchParams().get("step") || "address"
   const active = Math.max(0, steps.findIndex((item) => item.id === step))
   return (
-    <nav aria-label="Checkout progress" className="mb-10">
+    <nav aria-label={t("Checkout progress", "Bestellschritte")} className="mb-10">
       <ol className="grid grid-cols-4 gap-2">
         {steps.map((item, index) => (
           <li key={item.id} className="min-w-0">
@@ -22,7 +24,7 @@ export default function CheckoutProgress() {
               className={`mt-2 block text-[11px] leading-4 small:text-xs ${index === active ? "font-semibold text-semantic-text-primary" : "text-semantic-text-muted"}`}
               aria-current={index === active ? "step" : undefined}
             >
-              {item.label}
+              {t(item.label, ["Adresse", "Versand", "Zahlung", "Übersicht"][index])}
             </span>
           </li>
         ))}

@@ -1,3 +1,4 @@
+import { Copy } from "@lib/language"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { HttpTypes } from "@medusajs/types"
@@ -49,8 +50,8 @@ export default async function RelatedProducts({
   return (
     <div className="product-page-constraint">
       <div className="mb-8 flex flex-col items-start">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-semantic-text-accent">A considered pairing</p>
-        <h2 className="font-serif text-3xl text-semantic-text-primary small:text-4xl">Continue your discovery</h2>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-semantic-text-accent"><Copy en="A considered pairing" de="Passend dazu" /></p>
+        <h2 className="font-serif text-3xl text-semantic-text-primary small:text-4xl"><Copy en="Continue your discovery" de="Weiter entdecken" /></h2>
       </div>
 
       <ul className="grid grid-cols-2 small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-8">

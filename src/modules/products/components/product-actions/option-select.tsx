@@ -1,3 +1,4 @@
+import { useText } from "@lib/language"
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
 
@@ -11,10 +12,13 @@ type Props = {
 }
 
 export default function OptionSelect({ option, current, updateOption, title, disabled, "data-testid": dataTestId }: Props) {
-  const values = (option.values ?? []).map((v) => v.value)
+  const t = useText()
+  const values = [...(option.values ?? [])]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map(v => v.value)
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="text-sm font-semibold text-semantic-text-primary">Select {title}</legend>
+      <legend className="text-sm font-semibold text-semantic-text-primary">{t("Select " + title, title + " wählen")}</legend>
       <div className="flex flex-wrap gap-2" data-testid={dataTestId}>
         {values.map((value) => (
           <button

@@ -1,5 +1,6 @@
 "use client"
 
+import { useText } from "@lib/language"
 import React, { useEffect, useActionState } from "react";
 
 import Input from "@modules/common/components/input"
@@ -13,6 +14,7 @@ type MyInformationProps = {
 }
 
 const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
+  const t = useText()
   const [successState, setSuccessState] = React.useState(false)
 
   const [state, formAction] = useActionState(updateCustomerName, {
@@ -40,14 +42,14 @@ const ProfileName: React.FC<MyInformationProps> = ({ customer }) => {
       >
         <div className="grid grid-cols-2 gap-x-4">
           <Input
-            label="First name"
+            label={t("First name", "Vorname")}
             name="first_name"
             required
             defaultValue={customer.first_name ?? ""}
             data-testid="first-name-input"
           />
           <Input
-            label="Last name"
+            label={t("Last name", "Nachname")}
             name="last_name"
             required
             defaultValue={customer.last_name ?? ""}

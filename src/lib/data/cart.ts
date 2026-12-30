@@ -1,5 +1,9 @@
 "use server"
 
+import { getAreveConfig } from "./areve"
+import { market } from "@lib/market"
+import { belongsToMarket } from "@lib/util/market"
+import { localReviewEnabled } from "../../../local-review"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
@@ -17,6 +21,8 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "@lib/data/locale-actions"
+import { getDeliveryCoverage } from "./delivery"
+import { deliveryZone } from "@lib/util/delivery-coverage"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -24,13 +30,11 @@ import { getLocale } from "@lib/data/locale-actions"
  * @returns The cart object if found, or null if not found.
  */
 export async function retrieveCart(cartId?: string, fields?: string) {
-  const id = cartId || (await getCartId())
+  const id = await getCartId()
+  if (!id || (cartId && cartId !== id)) return null
+  const { country, channel } = await market()
   fields ??=
     "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name"
-
-  if (!id) {
-    return null
-  }
 
   const headers = {
     ...(await getAuthHeaders()),
@@ -46,7 +50,7 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       // Payment callbacks and address changes must see the current server state.
       cache: "no-store",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
+    .then(({ cart }) => cart.id === id && belongsToMarket(country, channel, cart) ? cart : null)
     .catch(() => null)
 }
 
@@ -57,29 +61,26 @@ export async function getOrSetCart(countryCode: string) {
     throw new Error(`Region not found for country code: ${countryCode}`)
   }
 
-  let cart = await retrieveCart(undefined, "id,region_id")
+  if (countryCode !== (await market()).country) throw new Error("Delivery country has changed")
+  let cart = await retrieveCart(undefined, "id,region_id,currency_code,sales_channel_id")
 
   const headers = {
     ...(await getAuthHeaders()),
   }
 
-  if (!cart) {
+  if (!cart || cart.region_id !== region.id || cart.currency_code !== region.currency_code) {
     const locale = await getLocale()
+    const sales_channel_id = (await market()).channel ?? undefined
+    if (countryCode === "de" && !sales_channel_id) throw new Error("German sales channel unavailable")
     const cartResp = await sdk.store.cart.create(
-      { region_id: region.id, locale: locale || undefined },
+      { region_id: region.id, sales_channel_id, locale: locale || undefined },
       {},
       headers
     )
     cart = cartResp.cart
-
+    if (!belongsToMarket(countryCode, sales_channel_id ?? null, cart)) throw new Error("Cart market mismatch")
     await setCartId(cart.id)
 
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
-  }
-
-  if (cart && cart?.region_id !== region.id) {
-    await sdk.store.cart.update(cart.id, { region_id: region.id }, {}, headers)
     const cartCacheTag = await getCacheTag("carts")
     revalidateTag(cartCacheTag)
   }
@@ -113,16 +114,18 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
 }
 
 export async function addToCart({
+  productId,
   variantId,
   quantity,
   countryCode,
 }: {
+  productId: string
   variantId: string
   quantity: number
   countryCode: string
 }) {
-  if (!variantId) {
-    throw new Error("Missing variant ID when adding to cart")
+  if (!/^prod_[a-zA-Z0-9_-]{1,80}$/.test(productId) || !/^variant_[a-zA-Z0-9_-]{1,80}$/.test(variantId) || quantity !== 1) {
+    throw new Error("Invalid product selection")
   }
 
   const cart = await getOrSetCart(countryCode)
@@ -135,24 +138,30 @@ export async function addToCart({
     ...(await getAuthHeaders()),
   }
 
-  await sdk.store.cart
-    .createLineItem(
-      cart.id,
-      {
-        variant_id: variantId,
-        quantity,
-      },
-      {},
-      headers
-    )
-    .then(async () => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag)
-    })
-    .catch(medusaError)
+  try {
+    await sdk.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity }, {}, headers)
+  } catch (error) {
+    // A competing order can reserve the last unit between rendering and adding.
+    // Re-read the scoped variant on a rejected write. Never return SDK errors
+    // or infer that stock is zero just because this customer's cart is full.
+    const status = (error as { status?: number })?.status
+    if (status === 400 || status === 409 || status === 422) {
+      const current = await sdk.client.fetch<{ products: HttpTypes.StoreProduct[] }>("/store/products", {
+        query: { id: [productId], region_id: cart.region_id, fields: "+variants.inventory_quantity" },
+        cache: "no-store",
+      }).catch(() => null)
+      const variant = current?.products[0]?.variants?.find(item => item.id === variantId)
+      if (variant?.manage_inventory && !variant.allow_backorder && variant.inventory_quantity != null &&
+          variant.inventory_quantity <= 0) return { status: "sold-out" } as const
+      return { status: "unavailable" } as const
+    }
+    medusaError(error)
+  }
+  for (const tag of ["carts", "fulfillment"]) {
+    const key = await getCacheTag(tag)
+    if (key) revalidateTag(key)
+  }
+  return { status: "added" } as const
 }
 
 export async function updateLineItem({
@@ -228,6 +237,7 @@ export async function setShippingMethod({
     ...(await getAuthHeaders()),
   }
 
+  if (!cartId || cartId !== await getCartId()) throw new Error("Your cart has changed.")
   return sdk.store.cart
     .addShippingMethod(cartId, { option_id: shippingMethodId }, {}, headers)
     .then(async () => {
@@ -238,21 +248,27 @@ export async function setShippingMethod({
 }
 
 export async function initiatePaymentSession(
-  cart: HttpTypes.StoreCart,
-  data: HttpTypes.StoreInitializePaymentSession
+  cart: Pick<HttpTypes.StoreCart, "id">,
+  data: Pick<HttpTypes.StoreInitializePaymentSession, "provider_id">
 ) {
-  const headers = {
-    ...(await getAuthHeaders()),
+  if (!cart?.id) throw new Error("Your cart has changed.")
+  // Keep the mobile request small. Resolve the cart and payer from the
+  // market-bound session, including after a customer edits their address.
+  const [current, { country }, config, headers] = await Promise.all([
+    retrieveCart(cart.id), market(), getAreveConfig(), getAuthHeaders(),
+  ])
+  const provider = localReviewEnabled() ? "pp_system_default"
+    : country === "de" ? "pp_stripe_stripe" : "pp_paystack_paystack"
+  if (!current || !config.checkout_available || data.provider_id !== provider) {
+    throw new Error("Payment unavailable for this market.")
   }
-
-  return sdk.store.payment
-    .initiatePaymentSession(cart, data, {}, headers)
-    .then(async (resp) => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-      return resp
-    })
+  await sdk.store.payment
+    .initiatePaymentSession(current, {
+      provider_id: provider,
+      ...(provider === "pp_paystack_paystack" ? { data: { email: current.email } } : {}),
+    }, {}, headers)
     .catch(medusaError)
+  revalidateTag(await getCacheTag("carts"))
 }
 
 export async function applyPromotions(codes: string[]) {
@@ -347,9 +363,18 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
     const email = String(formData.get("email") || "").trim()
     const state = String(formData.get("shipping_address.province") || "").trim()
     const area = String(formData.get("shipping_address.address_2") || "").trim()
-    if (!email || !state || !area) {
-      throw new Error("Email, state and area/district are required.")
+    const country = String(formData.get("shipping_address.country_code") || "").trim().toLowerCase()
+    const current = await market()
+    if (country !== current.country) return "Choose the delivery country in the store menu before checking out."
+    if (country === "de" && (await getAreveConfig()).stripe_sandbox_key &&
+        !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@areve\.test$/i.test(email)) {
+      return current.t("Use a test address such as shop@areve.test.", "Verwende eine Testadresse wie shop@areve.test.")
     }
+    const postalCode = String(formData.get("shipping_address.postal_code") || "").trim()
+    if (!email) throw new Error("Enter your email address before continuing.")
+    const coverage = await getDeliveryCoverage()
+    if (!coverage) throw new Error("Delivery quotes are temporarily unavailable. Please try again.")
+    if (!deliveryZone({ country_code: country, province: state, address_2: area, postal_code: postalCode }, coverage)) throw new Error("Delivery is unavailable for these address details. Check your country, region and postal code before continuing.")
 
     const data = {
       shipping_address: {
@@ -358,10 +383,10 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         address_1: formData.get("shipping_address.address_1"),
         address_2: area,
         company: formData.get("shipping_address.company"),
-        postal_code: formData.get("shipping_address.postal_code"),
+        postal_code: postalCode,
         city: formData.get("shipping_address.city"),
-        country_code: formData.get("shipping_address.country_code"),
-        province: formData.get("shipping_address.province"),
+        country_code: country,
+        province: state,
         phone: formData.get("shipping_address.phone"),
       },
       email,
@@ -389,7 +414,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
   }
 
   redirect(
-    `/${formData.get("shipping_address.country_code")}/checkout?step=delivery`
+    `/${String(formData.get("shipping_address.country_code")).trim().toLowerCase()}/checkout?step=delivery`
   )
 }
 
@@ -399,9 +424,10 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
  * @returns The cart object if the order was successful, or null if not.
  */
 export async function placeOrder(cartId?: string) {
-  const id = cartId || (await getCartId())
+  const id = await getCartId()
+  const current = await market()
 
-  if (!id) {
+  if (!id || (cartId && cartId !== id)) {
     throw new Error("No existing cart found when placing an order")
   }
 
@@ -410,7 +436,7 @@ export async function placeOrder(cartId?: string) {
   }
 
   const cartRes = await sdk.store.cart
-    .complete(id, {}, headers)
+    .complete(id, { fields: "+sales_channel_id" }, headers)
     .then(async (cartRes) => {
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag)
@@ -422,6 +448,9 @@ export async function placeOrder(cartId?: string) {
     const countryCode =
       cartRes.order.shipping_address?.country_code?.toLowerCase()
 
+    if (countryCode !== current.country || !belongsToMarket(current.country, current.channel, cartRes.order)) {
+      throw new Error("Order market mismatch")
+    }
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)
 
@@ -447,26 +476,13 @@ export async function checkPaymentOrder() {
  * @param countryCode
  */
 export async function updateRegion(countryCode: string, currentPath: string) {
-  const cartId = await getCartId()
-  const region = await getRegion(countryCode)
-
-  if (!region) {
-    throw new Error(`Region not found for country code: ${countryCode}`)
+  if (!/^[a-z]{2}$/.test(countryCode) || !(await getRegion(countryCode))) {
+    throw new Error("Unsupported country")
   }
-
-  if (cartId) {
-    await updateCart({ region_id: region.id })
-    const cartCacheTag = await getCacheTag("carts")
-    revalidateTag(cartCacheTag)
-  }
-
-  const regionCacheTag = await getCacheTag("regions")
-  revalidateTag(regionCacheTag)
-
-  const productsCacheTag = await getCacheTag("products")
-  revalidateTag(productsCacheTag)
-
-  redirect(`/${countryCode}${currentPath}`)
+  // The target market gets its own cart. Never relabel a priced cart or its payment session.
+  const path = /^\/(?:cart|store|world|account|delivery|returns|terms|privacy)$/.test(currentPath)
+    ? currentPath : currentPath === "" || currentPath === "/" ? "" : "/store"
+  redirect(`/${countryCode}${path}`)
 }
 
 export async function listCartOptions() {
